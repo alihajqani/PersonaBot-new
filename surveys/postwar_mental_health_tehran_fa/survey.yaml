@@ -1,303 +1,496 @@
 # =============================================================================
-# PersonaBot survey template — `personabot new-survey <id>` copies this folder.
+# Client: Sahar Gashtil — «بررسی سلامت روان بزرگسالان پس از جنگ»
+# («طرح ملی ارزیابی سلامت روان بزرگسالان ایرانی پس از جنگ — ساکنین استان تهران»)
+# Live form: https://survey.porsline.ir/s/0iG4VEZy (Porsline classic, one
+# question per page, 86 pages incl. statement pages)
+# Population: adults 18-70 living in Tehran province.
+# Target: 530 valid submissions, each lasting 10-13 minutes, 5 in flight,
+# opened 1-2 minutes apart (form.pacing).
 #
-# This file — plus, only if you need them, template overrides in ./prompts/ —
-# is ALL you change to run a new questionnaire. No Python, no repo copy, and
-# nothing in .env except, once, your API keys.
-#
-# Workflow for a new survey (README.md, section 7; every key: section 9):
-#   1. make new-survey NAME=<id>            # copies this folder
-#   2. set form.provider and form.url below
-#   3. make schema   SURVEY=<id>             # writes ./form_schema.json
-#   4. make inspect  SURVEY=<id> ARGS="--full --ids"
-#   5. edit population / scales / constructs / static_answers / prompt
-#   6. make validate SURVEY=<id>             # must report full coverage
-#   7. make run-all  SURVEY=<id> PHASES=2,3 NUM_PERSONAS=3   # smoke test
-#   8. make analyze  SURVEY=<id>             # read it before submitting
-#
-# Everything below is generic: two constructs, a two-factor model, a neutral
-# population. For complete worked examples, read any folder under surveys/.
+# Instrument, as read off the extracted schema (79 questions):
+#   15 demographics, all free-text (name and mobile optional)  -> static_answers
+#    6 K6 psychological distress (past month)
+#    2 GAD-2 + 2 PHQ-2 (past two weeks)
+#    6 Insomnia Severity Index (3 severity, satisfaction, interference, noticed)
+#   28 Brief COPE, 14 subscales x 2, in the standard item order
+#   20 PCL-5, against the war as the stressful experience
+# Seven of the eight scales list «هرگز/هیچ وقت/اصلا» LAST; each scale's
+# `order:` gives the low-to-high sequence for scoring. Option strings are
+# copied verbatim from form_schema.json.
 # =============================================================================
 version: 2
 id: postwar_mental_health_tehran_fa
-locale: fa                        # picks prompts/base/fa unless prompt.base says otherwise
-title: "عنوان پرسش‌نامه"
+locale: fa
+title: "بررسی سلامت روان بزرگسالان پس از جنگ"
 
-# -----------------------------------------------------------------------------
-# 0. FORM — where the questionnaire lives. Survey data, not deployment data:
-#    this URL wins over BASE_FORM_URL in .env.
-# -----------------------------------------------------------------------------
 form:
-  provider: porsline              # porsline | porsline_v2 | porsa | google_forms | avalform | digisurvey
+  provider: porsline
   url: https://survey.porsline.ir/s/0iG4VEZy
-  # Porsline shows one question per page: this must exceed the QUESTION count.
+  # One question per page: above the question count (79 + statement pages).
   max_pages: 400
+  pacing:
+    duration_minutes: [10, 13]
+    start_gap_seconds: [60, 120]
 
-# -----------------------------------------------------------------------------
-# PROMPT — the survey-specific wording the base prompt pack reads. Most forms
-# need nothing more than this block; override templates in ./prompts/ only when
-# it is not enough (README.md, section 10 "Prompts").
-# -----------------------------------------------------------------------------
 prompt:
-  # Completes «… در نقش ___ پاسخ می‌دهی».
-  role: "یک فرد مشخص"
-  # Who the population is and what the study is about, for the persona writer.
+  role: "یک بزرگسالِ ساکن استان تهران که دوران جنگ اخیر و حمله‌ها به تهران را از نزدیک گذرانده است"
   study_context: >-
-    پاسخ‌دهندگان این مطالعه بزرگسالان ایرانی هستند. پرسش‌نامه درباره‌ی …
-    است. این‌ها را به شکل تجربه‌ی زیسته‌ی روزمره بنویس.
-  # `details` sections the persona writer must produce (2-3 sentences each).
-  # Omit to use the base pack's generic four.
+    پاسخ‌دهندگان این مطالعه بزرگسالان ۱۸ تا ۷۰ ساله‌ی ساکن استان تهران هستند و
+    پرسش‌نامه پس از جنگ اخیر — حمله‌های هوایی و موشکی به تهران و اطرافش — سلامت
+    روانشان را می‌سنجد: پریشانی روانی در یک ماه گذشته، اضطراب و افسردگی در دو هفته‌ی
+    گذشته، بی‌خوابی، شیوه‌های کنار آمدن با مشکلات، و نشانه‌های استرس پس از سانحه در
+    ارتباط با تجربه‌ی جنگ. واکنش آدم‌ها طیف وسیعی دارد: بسیاری کمابیش به روال عادی
+    برگشته‌اند، گروهی هنوز نگرانی، کم‌خوابی یا خاطره‌های مزاحم دارند و گروه کوچک‌تری
+    به‌شدت درگیرند. این‌ها را به شکل تجربه‌ی زیسته‌ی روزمره‌ی یک ساکن استان تهران بنویس.
   persona_sections:
-    daily_life: "زندگی روزمره: خانه، کار یا تحصیل، و آدم‌های دور و برش."
-    inner_world: "حال‌وهوای درونی‌اش و اینکه صفت‌های بالا در زندگی‌اش چطور دیده می‌شوند."
-  # Extra fidelity rules for the persona writer (bullets).
-  persona_rules: []
-  # Extra answering rules, appended after the base pack's ten.
-  answer_rules: []
-  # Framing the form shows before a scenario's text (between-subjects designs).
-  scenario_preamble: ""
+    daily_life: "زندگی روزمره: خانه و خانواده، کار یا تحصیل، محله و شهر، و دغدغه‌های معمول زندگی."
+    war_experience: "روزهای جنگ را کجا و چطور گذراند: صدای انفجارها، ماندن در تهران یا رفتن از آن، نگرانی برای خانواده، و اینکه حالا آن روزها را چطور به یاد می‌آورد."
+    mood_and_sleep: "حال‌وهوای این روزهایش: خلق، نگرانی، انرژی، و خوابش."
+    coping: "وقتی مشکلی پیش می‌آید معمولاً چه می‌کند: با چه کسی حرف می‌زند، به چه چیزی پناه می‌برد، و چه چیزی آرامش می‌کند یا نمی‌کند."
+  persona_rules:
+    - "شدت نشانه‌ها را دقیقاً هم‌اندازه‌ی سطح‌های داده‌شده بنویس؛ کسی را که سطحش پایین است آسیب‌دیده، و کسی را که سطحش بالاست آرام نشان نده."
+    - "اگر به خاطر جنگ جابه‌جا شده، بنویس کجا رفت و کی برگشت؛ اگر نه، از ماندنش در تهران در آن روزها بنویس."
+    - "اگر سابقه‌ی حضور مستقیم در جنگ دارد، روشن کن چه تجربه‌ای بوده: نزدیکی به محل اصابت، امدادرسانی یا کار در بیمارستان، یا برای مسن‌ترها حضور در جبهه‌های جنگ تحمیلی."
+    - "بیماری جسمی، سابقه‌ی مراجعه به روانشناس و تشخیص روانپزشکی را همان‌طور که در مشخصات آمده بیاور و چیزی اضافه نکن."
+    - "اگر copes_with_alcohol_or_drugs «خیر» است، از مصرف مشروب یا مواد برای کنار آمدن چیزی ننویس."
+  answer_rules:
+    - "در چند بخش، گزینه‌ی «هرگز»، «هیچ وقت»، «اصلا» یا «هرگز تداخل نمی کند» / «اصلا قابل توجه نیست» آخرِ فهرست آمده؛ آن کمترین گزینه است، حتی کمتر از «به ندرت» یا «کمی». اگر آن حالت را اصلاً نداشته‌ای همان را انتخاب کن."
+    - "در پرسش رضایت از الگوی خواب، «بسیار راضی» بیشترین رضایت است، هرچند آخر فهرست آمده."
+    - "پرسش‌های «وقتی با مشکلی مواجه می‌شوم …» درباره‌ی کاری است که خودت واقعاً معمولاً می‌کنی، نه کاری که درست یا پسندیده است."
+    - "مصرف مشروب یا مواد برای کنار آمدن: اگر copes_with_alcohol_or_drugs «خیر» است «هیچ گاه انجام نمیدهم» را انتخاب کن."
+    - "بخش آخر درباره‌ی تجربه‌ی استرس‌زای جنگ است؛ شدت هر نشانه را در یک ماه گذشته بسنج."
 
-# -----------------------------------------------------------------------------
-# 1. POPULATION — who your synthetic respondents are.
 # -----------------------------------------------------------------------------
 population:
-  seed: null                      # set an integer to make a run reproducible
+  seed: null
 
-  # A factor model. Latent traits are drawn as
-  #     theta = L·f + u·e ,  f ~ N(0, I) ,  u = sqrt(1 - sum(L^2))
-  # so every trait has unit variance and the implied covariance is valid by
-  # construction. CONSTRAINT: squared loadings must sum to < 1 per dimension.
-  # `validate-config` prints the implied correlation matrix — read it, it is the
-  # cheapest sanity check you have on the psychometrics.
+  # N = general distress / negative affect, W = war-related traumatic stress,
+  # R = coping resources. ΣL² < 1 for every dimension.
   latent_model:
-    common_factors: [G, S]        # any number of factors, any names
+    common_factors: [N, W, R]
     dimensions:
-      trait_one:
-        loadings: {G: 0.70, S: -0.20}
-        label: "Trait one (describe it as the respondent would experience it)"
-      trait_two:
-        loadings: {G: 0.55, S: 0.40}
-        label: "Trait two"
+      psychological_distress:
+        loadings: {N: 0.82, W: 0.20}
+        label: "پریشانی روانی در یک ماه گذشته: عصبی، ناامید، بی‌قرار، غمگین، بی‌انرژی و بی‌ارزش بودن"
+      anxiety:
+        loadings: {N: 0.72, W: 0.25}
+        label: "اضطراب و نگرانیِ مهارنشدنی در دو هفته‌ی گذشته"
+      depression:
+        loadings: {N: 0.76, R: -0.20}
+        label: "غم، ناامیدی و بی‌علاقگی به کارها در دو هفته‌ی گذشته"
+      insomnia:
+        loadings: {N: 0.55, W: 0.30}
+        label: "مشکل خواب: دیر به خواب رفتن، بیدار شدن در شب یا صبح زود، و اثرش بر روز"
+      ptsd_symptoms:
+        loadings: {N: 0.50, W: 0.68}
+        label: "نشانه‌های استرس پس از سانحه‌ی جنگ: خاطره‌ها و خواب‌های مزاحم، دوری از یادآورها، افکار و احساسات منفی، گوش‌به‌زنگی"
+      active_coping:
+        loadings: {R: 0.72, N: -0.10}
+        label: "مقابله‌ی فعال: برنامه‌ریزی و اقدام مستقیم برای حل مشکل"
+      support_seeking:
+        loadings: {R: 0.55, N: 0.10}
+        label: "کمک گرفتن از دیگران: درد دل، مشورت و حمایت عاطفی"
+      reframing_acceptance:
+        loadings: {R: 0.68, N: -0.20}
+        label: "پذیرش واقعیت و دیدن جنبه‌های مثبتِ مشکل"
+      religious_coping:
+        loadings: {R: 0.30}
+        label: "پناه بردن به دعا، نماز و باورهای معنوی هنگام سختی"
+      humor_coping:
+        loadings: {R: 0.30, N: -0.10}
+        label: "شوخی و طنز درباره‌ی مشکلات"
+      avoidant_coping:
+        loadings: {N: 0.50, R: -0.35}
+        label: "فرار از مشکل: سرگرم کردن خود، انکار و دست کشیدن از تلاش"
+      self_blame:
+        loadings: {N: 0.62, R: -0.15}
+        label: "سرزنش و انتقاد از خود هنگام مشکلات"
 
-  # z-scores become words. Only words ever reach the model — handing it numbers
-  # invites it to reverse-engineer a target instead of answering in character.
   bands:
     cuts:   [-1.5, -0.9, -0.35, 0.35, 0.9, 1.5]
-    labels: ["خیلی پایین", "پایین", "کمی پایین", "متوسط",
-             "کمی بالا", "بالا", "خیلی بالا"]
+    labels: ["خیلی پایین", "پایین", "کمی پایین", "متوسط", "کمی بالا", "بالا", "خیلی بالا"]
 
-  # Method variance: without it, answers become a deterministic function of the
-  # trait, which is the main reason naive LLM survey data shows inflated alpha.
   response_style:
-    acquiescence:     {dist: normal, mu: 0.0, sigma: 0.40}
+    acquiescence:     {dist: normal, mu: 0.0, sigma: 0.35}
     extreme_response: {dist: normal, mu: 0.0, sigma: 0.40}
-    careless:         {dist: bernoulli, p: 0.04}
+    careless:         {dist: bernoulli, p: 0.03}
 
-  # Drawn in declaration order. A variable may reference any earlier variable by
-  # name, and any trait z-score as `z.<dimension>`.
-  #
-  # Available distributions:
-  #   constant     value
-  #   uniform_int  low, high
-  #   categorical  choices: [[label, weight], ...]        (weights normalized)
-  #   normal       mu, sigma, [round: int], [clip: [lo, hi]],
-  #                [on_out_of_range: resample|clip]
-  #   derived      expr
-  #   bernoulli    p, [labels: {"true": ..., "false": ...}]
-  #   conditional  cases: [{when: expr, <dist>}, ..., {default: true, <dist>}]
-  #
-  # Expressions are sandboxed: arithmetic, comparisons, and
-  # min max abs round int float clamp sigmoid exp log sqrt floor ceil
-  # randint uniform gauss. No imports, no attribute access, no eval.
   demographics:
-    - name: age
-      dist: uniform_int
-      low: 18
-      high: 75
-
     - name: gender
       dist: categorical
-      choices: [["female", 0.5], ["male", 0.5]]
+      choices: [["زن", 0.58], ["مرد", 0.42]]
 
-    - name: education_level
-      dist: categorical
-      choices: [["secondary", 0.4], ["undergraduate", 0.4], ["postgraduate", 0.2]]
-
-    # An intermediate value: used by later expressions, kept out of the record.
-    - name: years_of_experience_raw
+    - name: age
       dist: normal
-      mu: 12
-      sigma: 6
+      mu: 35
+      sigma: 11
       round: int
-      clip: [0, "max(0, age - 18)"]     # bounds may be expressions
-      on_out_of_range: resample          # `clip` piles mass onto the boundary
-      persist: false
+      clip: [18, 70]
 
-    - {name: years_of_experience, dist: derived, expr: "max(0, years_of_experience_raw)"}
+    - name: marital_status
+      dist: conditional
+      cases:
+        - when: "age < 25"
+          dist: categorical
+          choices: [["مجرد", 0.82], ["متاهل", 0.17], ["جدا شده", 0.01]]
+        - when: "age < 35"
+          dist: categorical
+          choices: [["مجرد", 0.42], ["متاهل", 0.53], ["جدا شده", 0.05]]
+        - when: "age < 50"
+          dist: categorical
+          choices: [["مجرد", 0.13], ["متاهل", 0.78], ["جدا شده", 0.07], ["همسرم فوت شده", 0.02]]
+        - default: true
+          dist: categorical
+          choices: [["مجرد", 0.05], ["متاهل", 0.80], ["جدا شده", 0.06], ["همسرم فوت شده", 0.09]]
 
-    # Trait-informed. `z.<dimension>` is the sampled z-score.
-    - name: reports_difficulty
+    - name: children
+      dist: conditional
+      cases:
+        - {when: "marital_status == 'مجرد'", dist: constant, value: 0}
+        - when: "marital_status == 'متاهل' and age < 30"
+          dist: categorical
+          choices: [[0, 0.55], [1, 0.38], [2, 0.07]]
+        - when: "marital_status == 'متاهل' and age < 45"
+          dist: categorical
+          choices: [[0, 0.20], [1, 0.40], [2, 0.33], [3, 0.07]]
+        - when: "marital_status == 'متاهل'"
+          dist: categorical
+          choices: [[0, 0.06], [1, 0.20], [2, 0.45], [3, 0.22], [4, 0.07]]
+        - default: true
+          dist: categorical
+          choices: [[0, 0.30], [1, 0.35], [2, 0.25], [3, 0.10]]
+
+    - name: education
+      dist: conditional
+      cases:
+        - when: "age < 23"
+          dist: categorical
+          choices: [["زیر دیپلم", 0.03], ["دیپلم", 0.45], ["کاردانی", 0.10], ["دانشجوی کارشناسی", 0.42]]
+        - when: "age >= 50"
+          dist: categorical
+          choices: [["زیر دیپلم", 0.15], ["دیپلم", 0.32], ["کاردانی", 0.10], ["کارشناسی", 0.28], ["کارشناسی ارشد", 0.12], ["دکتری", 0.03]]
+        - default: true
+          dist: categorical
+          choices: [["زیر دیپلم", 0.05], ["دیپلم", 0.22], ["کاردانی", 0.08], ["کارشناسی", 0.39], ["کارشناسی ارشد", 0.21], ["دکتری", 0.05]]
+
+    - name: job
+      dist: conditional
+      cases:
+        - when: "age < 25 and gender == 'زن'"
+          dist: categorical
+          choices: [["دانشجو", 0.58], ["خانه دار", 0.14], ["کارمند", 0.12], ["بیکار", 0.10], ["آزاد", 0.06]]
+        - when: "age < 25"
+          dist: categorical
+          choices: [["دانشجو", 0.47], ["آزاد", 0.17], ["کارمند", 0.12], ["بیکار", 0.12], ["کارگر", 0.07], ["سرباز", 0.05]]
+        - when: "age >= 58 and gender == 'زن'"
+          dist: categorical
+          choices: [["خانه دار", 0.55], ["بازنشسته", 0.38], ["آزاد", 0.07]]
+        - when: "age >= 58"
+          dist: categorical
+          choices: [["بازنشسته", 0.70], ["آزاد", 0.22], ["کارمند", 0.08]]
+        - when: "gender == 'زن'"
+          dist: categorical
+          choices:
+            - ["خانه دار", 0.32]
+            - ["کارمند", 0.24]
+            - ["معلم", 0.09]
+            - ["آزاد", 0.10]
+            - ["بیکار", 0.07]
+            - ["دانشجو", 0.06]
+            - ["پرستار", 0.04]
+            - ["حسابدار", 0.04]
+            - ["آرایشگر", 0.04]
+        - default: true
+          dist: categorical
+          choices:
+            - ["کارمند", 0.28]
+            - ["آزاد", 0.30]
+            - ["کارگر", 0.08]
+            - ["مهندس", 0.07]
+            - ["بیکار", 0.07]
+            - ["راننده", 0.05]
+            - ["معلم", 0.05]
+            - ["فروشنده", 0.05]
+            - ["دانشجو", 0.05]
+
+    - name: ethnicity
+      dist: categorical
+      choices:
+        - ["فارس", 0.62]
+        - ["ترک", 0.13]
+        - ["آذری", 0.07]
+        - ["لر", 0.06]
+        - ["کرد", 0.05]
+        - ["گیلک", 0.03]
+        - ["مازندرانی", 0.03]
+        - ["عرب", 0.01]
+
+    # Older men include Iran-Iraq war veterans; otherwise closeness to strikes,
+    # rescue or hospital work. Likelier among those with more PTSD symptoms.
+    - name: direct_war_presence
       dist: bernoulli
-      p: "clamp(0.15 + 0.20 * sigmoid(-z.trait_one), 0.05, 0.60)"
-      labels: {"true": "yes", "false": "no"}
+      p: "clamp((0.30 if gender == 'مرد' and age >= 55 else 0.17) + 0.08 * z.ptsd_symptoms, 0.03, 0.60)"
+      labels: {"true": "بله", "false": "خیر"}
 
-  # Facts the model must NOT invent. Bind these to questions in `static_answers`
-  # so arithmetic stays deterministic instead of being left to the LLM.
+    - name: displaced_by_war
+      dist: bernoulli
+      p: "clamp(0.35 + 0.08 * z.ptsd_symptoms, 0.10, 0.70)"
+      labels: {"true": "بله", "false": "خیر"}
+
+    - name: physical_illness
+      dist: conditional
+      cases:
+        - when: "uniform(0, 1) < clamp(0.08 + 0.006 * (age - 18), 0.08, 0.45)"
+          dist: categorical
+          choices:
+            - ["فشار خون", 0.24]
+            - ["دیابت", 0.16]
+            - ["میگرن", 0.12]
+            - ["کم‌کاری تیروئید", 0.12]
+            - ["آسم", 0.07]
+            - ["بیماری قلبی", 0.08]
+            - ["دیسک کمر", 0.10]
+            - ["بیماری گوارشی", 0.07]
+            - ["چربی خون", 0.04]
+        - {default: true, dist: constant, value: "ندارد"}
+
+    - name: received_psychological_services
+      dist: bernoulli
+      p: "clamp(0.25 + 0.12 * z.psychological_distress, 0.08, 0.60)"
+      labels: {"true": "بله", "false": "خیر"}
+
+    - name: psychiatric_diagnosis
+      dist: conditional
+      cases:
+        - when: "uniform(0, 1) < (0.40 if received_psychological_services == 'بله' else 0.02)"
+          dist: conditional
+          cases:
+            - when: "z.depression > z.anxiety"
+              dist: categorical
+              choices: [["افسردگی", 0.62], ["اضطراب فراگیر", 0.14], ["دوقطبی", 0.08], ["وسواس", 0.08], ["اختلال خواب", 0.08]]
+            - default: true
+              dist: categorical
+              choices: [["اضطراب فراگیر", 0.40], ["افسردگی", 0.18], ["وسواس", 0.15], ["حملات پانیک", 0.12], ["بیش‌فعالی و کم‌توجهی", 0.07], ["اختلال استرس پس از سانحه", 0.08]]
+        - {default: true, dist: constant, value: "ندارد"}
+
+    - name: copes_with_alcohol_or_drugs
+      dist: bernoulli
+      p: "clamp((0.07 if gender == 'مرد' else 0.03) + 0.03 * z.avoidant_coping, 0.005, 0.20)"
+      labels: {"true": "بله", "false": "خیر"}
+
+  # How the respondent types each free-text answer. Kept out of the LLM's hands
+  # so the wording varies the way real typed answers do, deterministically.
   derived_fields:
-    - {name: household_size, dist: uniform_int, low: 1, high: 6}
+    - name: name_style
+      dist: categorical
+      choices: [["full", 0.50], ["first", 0.20], ["initials", 0.05], ["blank", 0.25]]
+    - name: first_name
+      dist: conditional
+      cases:
+        - when: "gender == 'زن' and age < 35"
+          dist: categorical
+          choices: [["فاطمه", 1], ["زهرا", 1], ["مریم", 1], ["سارا", 1], ["مهسا", 1], ["نازنین", 1], ["هانیه", 1], ["کوثر", 1], ["ریحانه", 1], ["مهدیه", 1], ["نگار", 1], ["پریسا", 1], ["شیما", 1], ["یاسمن", 1], ["هستی", 1], ["آیدا", 1], ["الهه", 1], ["سمانه", 1], ["بهاره", 1], ["نرگس", 1]]
+        - when: "gender == 'زن'"
+          dist: categorical
+          choices: [["فاطمه", 1], ["زهرا", 1], ["مریم", 1], ["معصومه", 1], ["زینب", 1], ["الهام", 1], ["سمیرا", 1], ["لیلا", 1], ["مینا", 1], ["فرشته", 1], ["نسرین", 1], ["مرضیه", 1], ["طاهره", 1], ["شهلا", 1], ["منیژه", 1], ["پروین", 1], ["اکرم", 1], ["رویا", 1], ["مژگان", 1], ["فریبا", 1]]
+        - when: "age < 35"
+          dist: categorical
+          choices: [["محمد", 1], ["علی", 1], ["حسین", 1], ["امیرحسین", 1], ["مهدی", 1], ["امیر", 1], ["علیرضا", 1], ["محمدرضا", 1], ["سجاد", 1], ["میلاد", 1], ["پویا", 1], ["آرش", 1], ["ابوالفضل", 1], ["نیما", 1], ["سینا", 1], ["پارسا", 1], ["ایمان", 1], ["امیرعلی", 1], ["رضا", 1], ["مصطفی", 1]]
+        - default: true
+          dist: categorical
+          choices: [["محمد", 1], ["علی", 1], ["حسین", 1], ["رضا", 1], ["حسن", 1], ["سعید", 1], ["مجید", 1], ["محسن", 1], ["احمد", 1], ["جواد", 1], ["حمید", 1], ["بهزاد", 1], ["کامران", 1], ["فرهاد", 1], ["مسعود", 1], ["داوود", 1], ["عباس", 1], ["غلامرضا", 1], ["ناصر", 1], ["وحید", 1]]
+    - name: last_name
+      dist: categorical
+      choices: [["محمدی", 1], ["احمدی", 1], ["حسینی", 1], ["رضایی", 1], ["موسوی", 1], ["کریمی", 1], ["جعفری", 1], ["رحیمی", 1], ["هاشمی", 1], ["صادقی", 1], ["قاسمی", 1], ["نوری", 1], ["اکبری", 1], ["عباسی", 1], ["کاظمی", 1], ["مرادی", 1], ["حیدری", 1], ["سلیمانی", 1], ["زارعی", 1], ["یوسفی", 1], ["ابراهیمی", 1], ["شریفی", 1], ["نجفی", 1], ["رستمی", 1], ["طاهری", 1], ["امینی", 1], ["باقری", 1], ["نظری", 1], ["قربانی", 1], ["سلطانی", 1], ["اسدی", 1], ["بهرامی", 1], ["توکلی", 1], ["خسروی", 1], ["فتحی", 1], ["میرزایی", 1], ["شجاعی", 1], ["رنجبر", 1], ["جلالی", 1], ["عزیزی", 1]]
+    - name: gender_text
+      dist: conditional
+      cases:
+        - when: "gender == 'زن'"
+          dist: categorical
+          choices: [["زن", 0.75], ["خانم", 0.20], ["مونث", 0.05]]
+        - default: true
+          dist: categorical
+          choices: [["مرد", 0.80], ["آقا", 0.15], ["مذکر", 0.05]]
+    - name: children_text
+      dist: conditional
+      cases:
+        - when: "children == 0"
+          dist: categorical
+          choices: [["0", 0.55], ["ندارم", 0.40], ["هیچ", 0.05]]
+        - {default: true, dist: derived, expr: "children"}
+    - name: no_text
+      dist: categorical
+      choices: [["خیر", 0.60], ["ندارم", 0.30], ["نه", 0.10]]
+    - name: displacement_text
+      dist: conditional
+      cases:
+        - when: "displaced_by_war == 'بله'"
+          dist: categorical
+          choices: [["بله", 0.70], ["بله، موقتاً از تهران رفتیم", 0.20], ["بله، چند روز به شهرستان رفتیم", 0.10]]
+        - {default: true, dist: derived, expr: "no_text"}
 
 # -----------------------------------------------------------------------------
-# 2. SCHEMA INTERPRETATION — how questions map onto the model.
-# -----------------------------------------------------------------------------
-# MATCHER DSL (used by scales, constructs, static_answers, skip, reverse_when):
-#
-#   leaves      question_id, question_id_in, type, text_matches (regex),
-#               text_contains_any, text_contains_all, options_equal,
-#               options_include_any, options_include_all, options_regex,
-#               option_count ({min, max}), scale, always, never
-#   combinators all, any, not
-#
-# Text is normalized on both sides before comparison, so a spec written with one
-# Unicode variant still matches a schema extracted with another.
-
-# A scale is a RESPONSE FORMAT plus the direction its options run in.
-# `coding` drives ordinal scoring:
-#   low_first  -> index 0 is the low end  (score = index + 1)
-#   high_first -> index 0 is the high end (score = K - index)
-# Declare this per scale: two scales in one instrument can share option strings
-# with opposite meanings.
 scales:
-  - name: agreement5
-    match:
-      options_equal: ["کاملاً مخالفم", "مخالفم", "نظری ندارم",
-                      "موافقم", "کاملاً موافقم"]
+  - name: cope4
+    match: {options_equal: ["هیچ گاه انجام نمیدهم", "خیلی کم انجام میدهم", "به طور متوسط انجام میدهم", "همیشه انجام میدهم"]}
     coding: low_first
+  - name: pcl5
+    match: {options_equal: ["به ندرت", "متوسط", "زیاد", "بسیار زیاد", "هرگز"]}
+    order: ["هرگز", "به ندرت", "متوسط", "زیاد", "بسیار زیاد"]
+  - name: k6
+    match: {options_equal: ["به ندرت", "گاهی اوقات", "اکثر اوقات", "همیشه", "هیچ وقت"]}
+    order: ["هیچ وقت", "به ندرت", "گاهی اوقات", "اکثر اوقات", "همیشه"]
+  - name: phq_gad
+    match: {options_equal: ["چند روز", "بیش از نیمی از روزها", "تقریبا هر روز", "اصلا"]}
+    order: ["اصلا", "چند روز", "بیش از نیمی از روزها", "تقریبا هر روز"]
+  - name: isi_severity
+    match: {options_equal: ["کمی", "متوسط", "شدید", "بسیار شدید", "هرگز"]}
+    order: ["هرگز", "کمی", "متوسط", "شدید", "بسیار شدید"]
+  # Scored as dissatisfaction, so every ISI item runs in the insomnia direction.
+  - name: isi_satisfaction
+    match: {options_equal: ["راضی", "متوسط", "ناراضی", "بسیار ناراضی", "بسیار راضی"]}
+    order: ["بسیار راضی", "راضی", "متوسط", "ناراضی", "بسیار ناراضی"]
+  - name: isi_interference
+    match: {options_equal: ["کمی", "نسبتا", "زیاد", "بسیار تداخل می کند", "هرگز تداخل نمی کند"]}
+    order: ["هرگز تداخل نمی کند", "کمی", "نسبتا", "زیاد", "بسیار تداخل می کند"]
+  - name: isi_noticeable
+    match: {options_equal: ["کمی", "نسبتا", "زیاد", "بسیار قابل توجه است", "اصلا قابل توجه نیست"]}
+    order: ["اصلا قابل توجه نیست", "کمی", "نسبتا", "زیاد", "بسیار قابل توجه است"]
 
-  - name: frequency5
-    match:
-      options_equal: ["هرگز", "به ندرت", "گاهی", "اغلب", "همیشه"]
-    coding: low_first
-
-# Constructs are evaluated IN ORDER, first match wins — so list narrower rules
-# first. That ordering is also how you split one scale into two poles.
-#
-# There is deliberately NO catch-all rule. A question matching nothing is a
-# coverage ERROR, not a silent fallback. That check is the single most valuable
-# guard in this file: without it, a stale rule collapses the whole instrument
-# into one bucket and the pipeline still reports success.
 constructs:
-  - key: construct_one
-    label: "Construct one"
-    traits: [trait_one]
-    match: {scale: agreement5}
-    # Items whose high end means a LOW level of the trait — negatively worded
-    # items, complaints, symptoms. Tagged for the model, and used by the
-    # analysis harness as the single source of truth for reverse keying.
-    # Uncomment and list the ids once you know which items are reversed.
-    # An empty list is rejected, because it is nearly always a typo; use
-    # `{never: true}` if you want to state explicitly that none are reversed.
-    #
-    # reverse_when:
-    #   question_id_in: ["12345", "12346"]
+  # --- K6, GAD-2, PHQ-2, ISI ---
+  - key: k6_distress
+    label: "پریشانی روانی در یک ماه گذشته"
+    traits: [psychological_distress]
+    match: {scale: k6}
+  - key: gad2_anxiety
+    label: "اضطراب در دو هفته‌ی گذشته"
+    traits: [anxiety]
+    match: {question_id_in: ["54232021", "54232054"]}
+  - key: phq2_depression
+    label: "افسردگی در دو هفته‌ی گذشته"
+    traits: [depression]
+    match: {question_id_in: ["54232311", "54232387"]}
+  - key: isi_insomnia
+    label: "شدت بی‌خوابی و اثر آن"
+    traits: [insomnia]
+    match: {any: [{scale: isi_severity}, {scale: isi_satisfaction}, {scale: isi_interference}, {scale: isi_noticeable}]}
 
-  - key: construct_two
-    label: "Construct two"
-    traits: [trait_two]
-    match: {scale: frequency5}
+  # --- Brief COPE, grouped by the trait behind each pair of subscales ---
+  - key: cope_active_planning
+    label: "مقابله‌ی فعال و برنامه‌ریزی"
+    traits: [active_coping]
+    match: {question_id_in: ["54232721", "54232971", "54233414", "54233558"]}
+  - key: cope_support_venting
+    label: "حمایت عاطفی، کمک گرفتن و ابراز احساسات"
+    traits: [support_seeking]
+    match: {question_id_in: ["54232862", "54233448", "54233304", "54233537", "54233280", "54233514"]}
+  - key: cope_reframing_acceptance
+    label: "بازنگری مثبت و پذیرش"
+    traits: [reframing_acceptance]
+    match: {question_id_in: ["54233363", "54233471", "54233504", "54233543"]}
+  - key: cope_religion
+    label: "مذهب و معنویت"
+    traits: [religious_coping]
+    match: {question_id_in: ["54233522", "54233574"]}
+  - key: cope_humor
+    label: "شوخ‌طبعی"
+    traits: [humor_coping]
+    match: {question_id_in: ["54233486", "54233582"]}
+  - key: cope_avoidance
+    label: "سرگرم کردن خود، انکار و دست کشیدن از تلاش"
+    traits: [avoidant_coping]
+    match: {question_id_in: ["54232658", "54233494", "54232734", "54233252", "54232917", "54233463"]}
+  - key: cope_substance
+    label: "مصرف مشروب یا مواد برای کنار آمدن"
+    traits: [avoidant_coping]
+    match: {question_id_in: ["54232756", "54233334"]}
+  - key: cope_self_blame
+    label: "سرزنش خود"
+    traits: [self_blame]
+    match: {question_id_in: ["54233403", "54233564"]}
 
-# Answered from the persona record, never by the LLM. Ordered, first match wins.
-# A question bound here is excluded from every construct chunk, so nothing is
-# answered twice. Values are Jinja2 over `persona`.
+  # --- PCL-5 clusters ---
+  - key: pcl_intrusion
+    label: "یادآوری‌های مزاحم تجربه‌ی جنگ"
+    traits: [ptsd_symptoms]
+    match: {question_id_in: ["54233617", "54233685", "54233691", "54233700", "54233705"]}
+  - key: pcl_avoidance
+    label: "دوری از یادآورهای تجربه‌ی جنگ"
+    traits: [ptsd_symptoms]
+    match: {question_id_in: ["54233730", "54233739"]}
+  - key: pcl_cognition_mood
+    label: "تغییرات منفی در افکار و احساسات پس از جنگ"
+    traits: [ptsd_symptoms, depression]
+    match: {question_id_in: ["54233746", "54233756", "54233773", "54233824", "54233842", "54233866", "54233906"]}
+  - key: pcl_arousal
+    label: "برانگیختگی، گوش‌به‌زنگی و مشکل خواب و تمرکز"
+    traits: [ptsd_symptoms, anxiety]
+    match: {question_id_in: ["54233935", "54233942", "54233952", "54233980", "54233991", "54234002"]}
+
 static_answers:
-  - name: age
-    match: {all: [{type: TEXT_INPUT}, {text_matches: "سن"}]}
-    value: "{{ persona.demographics.age }}"
+  - name: full_name
+    match: {question_id: "54228147"}
+    # Optional on the form (aria-required="false"): a quarter leave it blank.
+    value: "{% set d = persona.derived %}{% if d.name_style == 'full' %}{{ d.first_name }} {{ d.last_name }}{% elif d.name_style == 'first' %}{{ d.first_name }}{% elif d.name_style == 'initials' %}{{ d.first_name[0] }}.{{ d.last_name[0] }}{% endif %}"
+    exclude_from_psychometrics: true
+  - {name: gender, match: {question_id: "54228224"}, value: "{{ persona.derived.gender_text }}", exclude_from_psychometrics: true}
+  - {name: age, match: {question_id: "54228254"}, value: "{{ persona.demographics.age }}", exclude_from_psychometrics: true}
+  - {name: marital_status, match: {question_id: "54228270"}, value: "{{ persona.demographics.marital_status }}", exclude_from_psychometrics: true}
+  - {name: job, match: {question_id: "54228412"}, value: "{{ persona.demographics.job }}", exclude_from_psychometrics: true}
+  - {name: children, match: {question_id: "54228461"}, value: "{{ persona.derived.children_text }}", exclude_from_psychometrics: true}
+  - {name: province, match: {question_id: "54228553"}, value: "تهران", exclude_from_psychometrics: true}
+  - {name: ethnicity, match: {question_id: "54228631"}, value: "{{ persona.demographics.ethnicity }}", exclude_from_psychometrics: true}
+  - {name: education, match: {question_id: "54228635"}, value: "{{ persona.demographics.education }}", exclude_from_psychometrics: true}
+  - name: direct_war_presence
+    match: {question_id: "54228844"}
+    value: "{{ 'بله' if persona.demographics.direct_war_presence == 'بله' else persona.derived.no_text }}"
+    exclude_from_psychometrics: true
+  - {name: displaced_by_war, match: {question_id: "54228867"}, value: "{{ persona.derived.displacement_text }}", exclude_from_psychometrics: true}
+  - name: physical_illness
+    match: {question_id: "54229145"}
+    value: "{% set v = persona.demographics.physical_illness %}{{ persona.derived.no_text if v == 'ندارد' else 'بله، ' ~ v }}"
+    exclude_from_psychometrics: true
+  - name: psychological_services
+    match: {question_id: "54229230"}
+    value: "{{ 'بله' if persona.demographics.received_psychological_services == 'بله' else persona.derived.no_text }}"
+    exclude_from_psychometrics: true
+  - name: psychiatric_diagnosis
+    match: {question_id: "54229308"}
+    value: "{% set v = persona.demographics.psychiatric_diagnosis %}{{ persona.derived.no_text if v == 'ندارد' else 'بله، ' ~ v }}"
+    exclude_from_psychometrics: true
+  # Optional; left blank so no real person's number is ever submitted.
+  - {name: mobile, match: {question_id: "54229350"}, value: "", exclude_from_psychometrics: true}
 
-  - name: household
-    match: {all: [{type: TEXT_INPUT}, {text_matches: "تعداد اعضای خانوار"}]}
-    value: "{{ persona.derived.household_size }}"
-
-  # Instruction blocks some extractors report as fillable fields.
-  # `exclude_from_psychometrics` keeps them out of reliability statistics.
-  # - name: instructions
-  #   match: {question_id_in: ["12345"]}
-  #   value: "read"
-  #   exclude_from_psychometrics: true
-
-# Questions to exclude from generation AND from the completeness denominator.
 skip: []
 
 # -----------------------------------------------------------------------------
-# 3. ANSWERING POLICY
-# -----------------------------------------------------------------------------
 answering:
-  # One request per construct rather than one for the whole questionnaire.
-  # This is the deliberate guard against the self-consistency that inflates
-  # Cronbach's alpha. Setting chunk_by: none will produce implausible reliability.
   chunk_by: construct
   shuffle_within_chunk: true
-
   temperature: {min: 0.55, max: 0.85}
-
-  # Applied to both sides before matching an answer to an option.
-  normalization:
-    unicode: NFKC
-    fold_arabic_to_persian: true    # harmless for non-Arabic-script surveys
-    zwnj: strip
-    strip_trailing: ".,;:"
-
-  # An answer scoring below `min_score` against every option is DISCARDED, not
-  # guessed. Raise it to be stricter; lower it if the model paraphrases.
   fuzzy: {algorithm: ratio, min_score: 86}
-
   completeness:
-    # Fraction of answerable questions required to accept a persona. Measured
-    # against the LIVE schema, not a constant.
-    #
-    # NOTE: if your form marks every question required, set this to 1.0 — a set
-    # at 0.95 will be accepted here and then stall in phase 4 on a blank field.
-    min_ratio: 0.95
+    # Static answers (even blank ones) always count; every scale item is needed.
+    min_ratio: 1.0
     denominator: answerable
     max_retries: 2
     retry_scope: failed_constructs_only
-
-  # Inattentive respondents are simulated in code; models cannot fake inattention.
-  careless:
-    enabled: true
-    anchor_stickiness: 0.70
-    drift: [-1, 1]
-    apply_static_answers: true
-
+  careless: {enabled: true, anchor_stickiness: 0.70, drift: [-1, 1], apply_static_answers: true}
   reverse_tags: {direct: "[مستقیم]", reverse: "[معکوس]"}
 
-# Sampled response-style parameters become prompt language. `when` is evaluated
-# against the response_style block above.
 response_style_nudges:
   rules:
-    - {when: "acquiescence > 0.30",
-       text: "در گویه‌های مرزی کمی به سمت موافقت و گزینه‌های بالاتر متمایل می‌شوی."}
-    - {when: "acquiescence < -0.30",
-       text: "در گویه‌های مرزی کمی محتاط‌تری و به گزینه‌های پایین‌تر متمایل می‌شوی."}
-    - {when: "extreme_response > 0.30",
-       text: "هرجا گزینه‌ای واقعاً با حال‌وروزت می‌خواند، راحت سرِ طیف را انتخاب می‌کنی."}
-    - {when: "extreme_response < -0.30",
-       text: "معمولاً گزینه‌های میانی را به دو سرِ طیف ترجیح می‌دهی."}
+    - {when: "acquiescence > 0.30", text: "در گویه‌های مرزی کمی به سمت گزینه‌های بالاتر متمایل می‌شوی."}
+    - {when: "acquiescence < -0.30", text: "در گویه‌های مرزی کمی محتاط‌تری و به گزینه‌های پایین‌تر متمایل می‌شوی."}
+    - {when: "extreme_response > 0.30", text: "هرجا گزینه‌ای واقعاً با حال‌وروزت می‌خواند، راحت سرِ طیف را انتخاب می‌کنی."}
+    - {when: "extreme_response < -0.30", text: "معمولاً گزینه‌های میانی را به دو سرِ طیف ترجیح می‌دهی."}
   default: "سبک پاسخ‌دهی تو عادی و متعادل است."
 
-# -----------------------------------------------------------------------------
-# 4. ANALYSIS
-# -----------------------------------------------------------------------------
 analysis:
-  # 'config' is strongly recommended. Deriving reverse keys from the observed
-  # correlation sign capitalizes on chance and inflates alpha — which is exactly
-  # the artifact this pipeline is built to detect.
   reverse_keys_from: config
   warn_on_sign_disagreement: true
-
-  # Two-option items always look like extreme responses, which inflates the
-  # style indices. Exclude anything shorter than this.
   response_style_min_scale_points: 3
-
   straightlining: {scope: within_construct, sd_threshold: 0.5}
   sanity: {alpha_max: 0.95, mean_inter_item_r_max: 0.6}
   min_items_for_alpha: 3
