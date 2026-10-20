@@ -16,6 +16,12 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
   page waits out the rest). `start_gap_seconds: [low, high]` opens sessions one
   at a time, a fresh random gap after the previous one, so concurrent slots no
   longer open the form in the same second.
+- **`AI_PROVIDER=claude_code`**: phases 1-3 through the local Claude Code CLI
+  in headless mode (`claude -p`), with the survey's system prompt replacing
+  Claude Code's and no tools, settings, hooks or MCP servers loaded. Uses the
+  account Claude Code is logged in with; logs calls and total cost when a phase
+  ends. `CLAUDE_CLI`, `CLAUDE_MODEL`, `CLAUDE_EFFORT`. Design:
+  `docs/specs/2026-10-20-claude-code-backend-design.md`.
 - Scales take `order: [low, …, high]` for forms that list options out of order
   («هرگز» last); it overrides `coding`, and `validate` names any option of the
   scale's questions it does not list.

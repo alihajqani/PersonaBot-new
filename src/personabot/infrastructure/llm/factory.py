@@ -12,6 +12,7 @@ import json
 import re
 
 from personabot.errors import ConfigError, LLMResponseError
+from personabot.infrastructure.llm.claude_code import ClaudeCodeClient
 from personabot.infrastructure.llm.client import LLMClient
 from personabot.infrastructure.llm.gemini import GeminiClient, require_proxy_support
 from personabot.infrastructure.llm.keypool import AsyncKeyPool
@@ -65,6 +66,14 @@ def build_llm_client(settings: Settings) -> LLMClient:
             settings.vllm_model_name, settings.vllm_base_url,
         )
         return OpenAICompatClient(settings)
+
+    if settings.ai_provider == "claude_code":
+        log.info(
+            "LLM: Claude Code CLI | model=%s | effort=%s | concurrency=%d",
+            settings.claude_model, settings.claude_effort or "default",
+            settings.concurrent_llm_tasks,
+        )
+        return ClaudeCodeClient(settings)
 
     raise ConfigError(f"Unknown AI_PROVIDER={settings.ai_provider!r}")
 

@@ -98,7 +98,7 @@ comments.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `AI_PROVIDER` | `gemini` | `gemini` or `vllm` (any OpenAI-compatible endpoint) |
+| `AI_PROVIDER` | `gemini` | `gemini`, `vllm` (any OpenAI-compatible endpoint) or `claude_code` (the local Claude Code CLI) |
 | `GEMINI_API_KEY_1`, `_2`, … | — | Any number of keys; gaps in the numbering are fine |
 | `GEMINI_MODEL_NAME` | `gemini-2.5-pro` | Model for both phases |
 | `GEMINI_PROXY` | — | `http://…`, `https://…` or `socks5://…`; applies to Gemini calls only |
@@ -108,6 +108,7 @@ comments.
 | `AI_CALL_DELAY_SECONDS` | `0` | Extra pause after each request |
 | `PERSONA_BATCH_SIZE` | `10` | Personas written per LLM request in phase 2 |
 | `VLLM_BASE_URL`, `VLLM_MODEL_NAME`, `VLLM_API_KEY` | — | For `AI_PROVIDER=vllm` |
+| `CLAUDE_CLI`, `CLAUDE_MODEL`, `CLAUDE_EFFORT` | `claude`, `claude-opus-5-5`, model default | For `AI_PROVIDER=claude_code` |
 
 **Concurrency**
 
@@ -804,6 +805,12 @@ implements `parse_page`/`advance` (extraction) and `fill_page`/`advance`/`detect
 * **Other backends.** `AI_PROVIDER=vllm` with `VLLM_BASE_URL` and
   `VLLM_MODEL_NAME` works with any OpenAI-compatible server (vLLM, Ollama, LM
   Studio). The endpoint must support JSON responses.
+* **Claude Code.** `AI_PROVIDER=claude_code` runs each generation as
+  `claude -p` on a machine where Claude Code is logged in — no API key in
+  `.env`. The survey's system prompt replaces Claude Code's; tools, settings,
+  hooks and MCP servers are off. Temperature cannot be set. Each phase ends with
+  a log line giving the number of calls and their total cost, so a pilot with
+  `NUM_PERSONAS=5` prices the whole run.
 
 ## 13. Tor
 

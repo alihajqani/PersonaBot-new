@@ -35,7 +35,7 @@ _TRANSIENT_STATUS: Final = frozenset({500, 502, 503, 504, 408, 522, 524})
 # Whole-word only, so "generate" can never match "rate".
 _QUOTA_WORDS: Final = re.compile(
     r"\b(quota|rate[\s_-]?limit(?:ed)?|resource[\s_-]?exhausted|"
-    r"too[\s_-]many[\s_-]requests|insufficient[\s_-]quota)\b",
+    r"too[\s_-]many[\s_-]requests|insufficient[\s_-]quota|usage[\s_-]limit)\b",
     re.IGNORECASE,
 )
 _TRANSIENT_WORDS: Final = re.compile(
