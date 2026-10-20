@@ -32,6 +32,10 @@ form:
   url: null                       # https://survey.porsline.ir/s/XXXXXXXX
   # Porsline shows one question per page: this must exceed the QUESTION count.
   max_pages: 400
+  # Optional human pacing for phase 4 (README.md, `form`):
+  # pacing:
+  #   duration_minutes: [10, 13]     # each submission takes this long
+  #   start_gap_seconds: [60, 120]   # sessions open this far apart
 
 # -----------------------------------------------------------------------------
 # PROMPT — the survey-specific wording the base prompt pack reads. Most forms
@@ -165,7 +169,8 @@ population:
 #   low_first  -> index 0 is the low end  (score = index + 1)
 #   high_first -> index 0 is the high end (score = K - index)
 # Declare this per scale: two scales in one instrument can share option strings
-# with opposite meanings.
+# with opposite meanings. A form that lists options out of order («هرگز» last)
+# takes `order: [low, …, high]` instead, which overrides `coding`.
 scales:
   - name: agreement5
     match:

@@ -35,6 +35,7 @@ scenario, and only then claims an answer set written for that scenario.
 from __future__ import annotations
 
 import asyncio
+import random
 import re
 import weakref
 from abc import ABC, abstractmethod
@@ -56,6 +57,7 @@ from personabot.infrastructure.browser.tor import ExitIpLedger, TorManager, veri
 from personabot.infrastructure.storage.json_store import read_json_or_none
 from personabot.infrastructure.storage.workqueue import WorkQueue
 from personabot.logging_setup import get_logger
+from personabot.providers.pacing import FormTimer, StartGate
 from personabot.survey.spec import ScenarioSpec
 
 if TYPE_CHECKING:
@@ -274,6 +276,8 @@ class FormSubmitter(ABC):
         # Exit IP of the session each page belongs to, recorded on success.
         self._exit_ips: weakref.WeakKeyDictionary[Any, str] = weakref.WeakKeyDictionary()
         self._ip_ledger: ExitIpLedger | None = None
+        self._rng = random.Random()
+        self._start_gate: StartGate | None = None
 
     def _ledger(self) -> ExitIpLedger:
         """This survey's used exit IPs, loaded on first use."""
@@ -288,6 +292,26 @@ class FormSubmitter(ABC):
                          len(self._ip_ledger),
                          f" until {gap} other submission(s) follow their last use" if gap else "")
         return self._ip_ledger
+
+    def _gate(self) -> StartGate | None:
+        """The survey's ``form.pacing`` start gate, one per submitter."""
+        pacing = self.workspace.spec.form.pacing
+        if pacing is None or pacing.start_gap_seconds is None:
+            return None
+        if self._start_gate is None:
+            self._start_gate = StartGate(pacing.start_gap_seconds, rng=self._rng)
+        return self._start_gate
+
+    def _timer(self, answers: dict[str, str]) -> FormTimer | None:
+        """A fresh duration for one submission, if the survey paces them."""
+        pacing = self.workspace.spec.form.pacing
+        if pacing is None or pacing.duration_minutes is None:
+            return None
+        return FormTimer(
+            self._rng.uniform(*pacing.duration_minutes) * 60,
+            answers=sum(1 for value in answers.values() if value),
+            rng=self._rng,
+        )
 
     @property
     def tor(self) -> TorManager:
@@ -361,6 +385,9 @@ class FormSubmitter(ABC):
         Anything else is saved as a receipt and raised as a SubmissionError.
         """
         url = self.workspace.require_form_url()
+        gate = self._gate()
+        if gate is not None:
+            await gate.wait_turn()
         exit_ip: str | None = None
         if self.tor.enabled:
             exit_ip = await verify_circuit(circuit.context, label=label)
@@ -403,10 +430,14 @@ class FormSubmitter(ABC):
         the answer file to the queue instead of retrying it on the spot.
         """
         try:
+            timer = self._timer(answers)
             filled_total = 0
             budget = min(self.workspace.max_pages, len(answers) + 20)
             for _ in range(budget):
-                filled_total += await self.fill_page(page, answers)
+                filled = await self.fill_page(page, answers)
+                filled_total += filled
+                if timer is not None:
+                    await asyncio.sleep(timer.delay_for(filled))
                 if not await self.advance(page):
                     break
             else:

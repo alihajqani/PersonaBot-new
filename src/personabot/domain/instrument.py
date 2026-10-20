@@ -93,6 +93,8 @@ class CoverageReport:
     unused_constructs: list[str] = field(default_factory=list)
     unused_static: list[str] = field(default_factory=list)
     choice_without_scale: list[Question] = field(default_factory=list)
+    # scale name -> options of its questions that its `order` does not list
+    order_gaps: dict[str, list[str]] = field(default_factory=dict)
 
     @property
     def ok(self) -> bool:
@@ -101,6 +103,7 @@ class CoverageReport:
             or self.unused_scales
             or self.unused_constructs
             or self.unused_static
+            or self.order_gaps
         )
 
     def render(self) -> str:
@@ -130,6 +133,8 @@ class CoverageReport:
             lines.append(f"  CONSTRUCTS MATCHING NOTHING: {self.unused_constructs}")
         if self.unused_static:
             lines.append(f"  STATIC BINDINGS MATCHING NOTHING: {self.unused_static}")
+        for name, missing in self.order_gaps.items():
+            lines.append(f"  SCALE {name}: options missing from its order: {missing}")
         if self.choice_without_scale:
             lines.append(
                 f"  choice questions with no scale (not scoreable): "
@@ -225,6 +230,12 @@ class Instrument:
             if binding.scale:
                 seen_scales.add(binding.scale.name)
                 report.by_scale[binding.scale.name] = report.by_scale.get(binding.scale.name, 0) + 1
+                order = binding.scale.order
+                for option in binding.question.option_values:
+                    if order is not None and option not in order:
+                        gaps = report.order_gaps.setdefault(binding.scale.name, [])
+                        if option not in gaps:
+                            gaps.append(option)
             if binding.static:
                 report.static += 1
                 seen_static.add(binding.static.name)
@@ -365,6 +376,9 @@ class Instrument:
         if value not in options:
             return None
         binding = self.bindings.get(question.question_id)
+        if binding and binding.scale and binding.scale.order is not None:
+            order = binding.scale.order
+            return order.index(value) + 1 if value in order else None
         index = options.index(value)
         size = len(options)
         if binding and binding.scale and binding.scale.coding == "high_first":

@@ -6,6 +6,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+Design: `docs/specs/2026-10-20-human-pacing-design.md`.
+
+### Added
+
+- **Human pacing** (`form.pacing` in `survey.yaml`). `duration_minutes:
+  [low, high]` makes each submission last a random time in that range, with a
+  random pause after every page (its share of the time left × 0.4–1.6; the last
+  page waits out the rest). `start_gap_seconds: [low, high]` opens sessions one
+  at a time, a fresh random gap after the previous one, so concurrent slots no
+  longer open the form in the same second.
+- Scales take `order: [low, …, high]` for forms that list options out of order
+  («هرگز» last); it overrides `coding`, and `validate` names any option of the
+  scale's questions it does not list.
+
 ### Fixed
 
 - `make deliver CLIENT=… SURVEY=…` failed its test step: make exports

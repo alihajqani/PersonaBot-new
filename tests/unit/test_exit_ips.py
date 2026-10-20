@@ -19,6 +19,7 @@ from personabot.infrastructure.browser.tor import ExitIpLedger, ProxyConfig
 from personabot.providers import base
 from personabot.providers.base import FormSubmitter
 from personabot.settings import Settings
+from personabot.survey.spec import FormSpec
 
 
 class TestLedger:
@@ -114,6 +115,7 @@ def submitter(tmp_path, monkeypatch):
         workspace = SimpleNamespace(
             settings=settings, output_dir=tmp_path, receipts_dir=tmp_path / "r",
             max_pages=5, require_form_url=lambda: "https://form.example/x",
+            spec=SimpleNamespace(form=FormSpec()),
         )
         return _Submitter(workspace, _Browser())
     return make

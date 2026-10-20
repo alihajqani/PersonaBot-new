@@ -339,11 +339,16 @@ class ScaleSpec(_Base):
     end (score = index + 1); ``high_first`` means index 0 is the high end
     (score = K - index). Declared per scale because different scales in the same
     instrument can share option strings with opposite meanings.
+
+    ``order`` lists the options from low to high for a form that shows them out
+    of order (e.g. «هرگز» last); when set it decides the score and ``coding`` is
+    ignored.
     """
 
     name: str
     match: dict[str, Any]
     coding: Literal["low_first", "high_first"] = "low_first"
+    order: list[str] | None = None
 
 
 class ConstructSpec(_Base):
@@ -505,6 +510,27 @@ class TranscriptsSpec(_Base):
 
 # ===== FORM =====
 
+Range = tuple[Annotated[float, Field(ge=0)], Annotated[float, Field(ge=0)]]
+
+
+class PacingSpec(_Base):
+    """How long one submission takes and how far apart sessions open.
+
+    Each range is ``[low, high]``, drawn from uniformly per submission (or per
+    session opening). See docs/specs/2026-10-20-human-pacing-design.md.
+    """
+
+    duration_minutes: Range | None = None
+    start_gap_seconds: Range | None = None
+
+    @field_validator("duration_minutes", "start_gap_seconds")
+    @classmethod
+    def _ascending(cls, value: Range | None) -> Range | None:
+        if value is not None and value[0] > value[1]:
+            raise ValueError(f"a pacing range must be [low, high], got {list(value)}")
+        return value
+
+
 class FormSpec(_Base):
     """Where the questionnaire lives and which provider drives it.
 
@@ -518,6 +544,7 @@ class FormSpec(_Base):
     # Porsline shows one question per page, so this must exceed the question
     # count, not the number of screens you expect.
     max_pages: int | None = Field(default=None, ge=1)
+    pacing: PacingSpec | None = None
 
     @field_validator("url")
     @classmethod

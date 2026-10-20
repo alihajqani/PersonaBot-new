@@ -454,7 +454,18 @@ form:
   provider: porsline    # porsline | porsline_v2 | porsa | google_forms | avalform | digisurvey
   url: https://…        # absolute http(s) URL; wins over BASE_FORM_URL
   max_pages: 400        # page budget for phases 1 and 4; default MAX_PAGES
+  pacing:                          # optional: make phase 4 take as long as a person
+    duration_minutes: [10, 13]     # each submission draws its length from this range
+    start_gap_seconds: [60, 120]   # a session opens this long after the previous one
 ```
+
+With `pacing.duration_minutes`, each submission pauses after every page: its
+fair share of the time left × a random factor (0.4–1.6), the last page taking
+whatever remains, so the response lasts the drawn duration with a different
+pause per question. With `pacing.start_gap_seconds`, sessions open one at a
+time, a fresh random gap apart — the `CONCURRENT_SUBMISSIONS` slots fill up
+gradually instead of in the same second. Throughput becomes roughly
+`CONCURRENT_SUBMISSIONS` responses per drawn duration (530 × 11.5 min ÷ 5 ≈ 20 h).
 
 ### `population`
 
@@ -522,8 +533,18 @@ scales:
     coding: high_first     # option[0] is the HIGH end (score = K - index)
 ```
 
-`coding` only affects scoring in `analyze`, but getting it wrong deflates that
-construct's alpha. Scales are matched first; first match wins.
+When the form shows options out of order — «هرگز» last, say — neither coding
+fits; list them from low to high instead, and `coding` is ignored:
+
+```yaml
+  - name: pcl5
+    match: {options_equal: ["به ندرت", "متوسط", "زیاد", "بسیار زیاد", "هرگز"]}
+    order: ["هرگز", "به ندرت", "متوسط", "زیاد", "بسیار زیاد"]
+```
+
+`validate` fails if a question on the scale has an option `order` does not list.
+`coding` and `order` only affect scoring in `analyze`, but getting them wrong
+deflates that construct's alpha. Scales are matched first; first match wins.
 
 ### Matchers
 

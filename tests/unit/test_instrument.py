@@ -211,6 +211,30 @@ class TestOrdinalCoding:
         codes = [instrument.numeric_code(question, v) for v in question.option_values]
         assert codes == [5, 4, 3, 2, 1]
 
+    def test_an_explicit_order_scores_options_listed_out_of_order(self, spec, schema):
+        """Forms that list «هرگز» last: `order` gives the low-to-high sequence."""
+        question = schema["39021295"]
+        shown = question.option_values
+        reordered = copy.deepcopy(spec)
+        for scale in reordered.scales:
+            if scale.name == "freq5":
+                scale.order = [shown[4], shown[0], shown[1], shown[2], shown[3]]
+        instrument = Instrument(reordered, schema)
+
+        codes = [instrument.numeric_code(question, v) for v in shown]
+
+        assert codes == [2, 3, 4, 5, 1]
+
+    def test_an_order_missing_an_option_fails_coverage(self, spec, schema):
+        shown = schema["39021295"].option_values
+        broken = copy.deepcopy(spec)
+        for scale in broken.scales:
+            if scale.name == "freq5":
+                scale.order = shown[:-1]
+
+        with pytest.raises(SchemaCoverageError, match="freq5"):
+            Instrument(broken, schema).require_full_coverage()
+
     def test_every_psychometric_answer_is_codable(self, instrument):
         """Guards the analysis harness against silent listwise deletion."""
         for question_id in instrument.psychometric_ids:
