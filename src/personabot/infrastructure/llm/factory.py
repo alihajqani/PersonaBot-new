@@ -70,7 +70,7 @@ def build_llm_client(settings: Settings) -> LLMClient:
     if settings.ai_provider == "claude_code":
         log.info(
             "LLM: Claude Code CLI | model=%s | effort=%s | concurrency=%d",
-            settings.claude_model, settings.claude_effort or "default",
+            settings.claude_cli_model, settings.claude_cli_effort or "default",
             settings.concurrent_llm_tasks,
         )
         return ClaudeCodeClient(settings)

@@ -60,14 +60,18 @@ class ClaudeCodeClient(LLMClient):
     async def _call(self, system_prompt: str, user_prompt: str) -> str:
         settings = self._settings
         args = [
-            settings.claude_cli, "-p", "--output-format", "json",
-            "--model", settings.claude_model,
+            settings.claude_cli_path, "-p", "--output-format", "json",
+            "--model", settings.claude_cli_model,
             "--system-prompt", system_prompt,
             "--tools", "", "--setting-sources", "",
             "--strict-mcp-config", "--no-session-persistence",
         ]
-        if settings.claude_effort:
-            args += ["--effort", settings.claude_effort]
+        if settings.claude_cli_effort:
+            args += ["--effort", settings.claude_cli_effort]
+        # Launched from a Claude Code session, the shell carries that session's
+        # CLAUDE_EFFORT, which the child would silently adopt.
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_EFFORT"}
+        env["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1"
 
         process = await asyncio.create_subprocess_exec(
             *args,
@@ -76,7 +80,7 @@ class ClaudeCodeClient(LLMClient):
             stderr=asyncio.subprocess.PIPE,
             # Outside every project, so no CLAUDE.md is discovered and loaded.
             cwd=tempfile.gettempdir(),
-            env={**os.environ, "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"},
+            env=env,
         )
         try:
             stdout, stderr = await asyncio.wait_for(
@@ -112,6 +116,6 @@ class ClaudeCodeClient(LLMClient):
         if self.calls:
             log.info(
                 "Claude Code: %d call(s), $%.4f (%s, $%.4f per call).",
-                self.calls, self.cost_usd, self._settings.claude_model,
+                self.calls, self.cost_usd, self._settings.claude_cli_model,
                 self.cost_usd / self.calls,
             )

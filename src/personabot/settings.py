@@ -77,10 +77,11 @@ class Settings(BaseSettings):
     vllm_api_key: SecretStr = SecretStr("EMPTY")
 
     # AI_PROVIDER=claude_code: the local Claude Code CLI, headless, logged in
-    # with whatever account Claude Code uses (no API key in .env).
-    claude_cli: str = "claude"
-    claude_model: str = "claude-opus-5-5"
-    claude_effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
+    # with whatever account Claude Code uses (no API key in .env). Not named
+    # CLAUDE_*: Claude Code exports CLAUDE_EFFORT into its own shells.
+    claude_cli_path: str = "claude"
+    claude_cli_model: str = "claude-opus-5-5"
+    claude_cli_effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
 
     llm_timeout_seconds: int = Field(default=180, gt=0)
     llm_max_retries: int = Field(default=3, ge=0)
@@ -302,10 +303,10 @@ class Settings(BaseSettings):
             )
         if self.ai_provider == "vllm" and not self.vllm_model_name:
             raise ConfigError("AI_PROVIDER=vllm but VLLM_MODEL_NAME is not set.")
-        if self.ai_provider == "claude_code" and not shutil.which(self.claude_cli):
+        if self.ai_provider == "claude_code" and not shutil.which(self.claude_cli_path):
             raise ConfigError(
-                f"AI_PROVIDER=claude_code but {self.claude_cli!r} is not on PATH. "
-                "Install Claude Code or set CLAUDE_CLI to its full path."
+                f"AI_PROVIDER=claude_code but {self.claude_cli_path!r} is not on PATH. "
+                "Install Claude Code or set CLAUDE_CLI_PATH to its full path."
             )
 
     @property

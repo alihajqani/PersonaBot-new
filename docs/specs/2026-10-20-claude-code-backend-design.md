@@ -16,7 +16,7 @@ workstation, but no Anthropic API key.
 `AI_PROVIDER=claude_code` runs each generation through the local Claude Code
 CLI in headless mode:
 
-    claude -p --output-format json --model <CLAUDE_MODEL> [--effort <CLAUDE_EFFORT>]
+    claude -p --output-format json --model <CLAUDE_CLI_MODEL> [--effort <CLAUDE_CLI_EFFORT>]
            --system-prompt <system prompt> --tools "" --setting-sources ""
            --strict-mcp-config --no-session-persistence      (user prompt on stdin)
 
@@ -35,8 +35,11 @@ CLI in headless mode:
   transient); a process that exceeds `LLM_TIMEOUT_SECONDS` is killed and the
   call is retried as transient, with the same backoff as the other backends.
 
-Settings: `CLAUDE_CLI` (default `claude`), `CLAUDE_MODEL` (default
-`claude-opus-5-5`), `CLAUDE_EFFORT` (default unset = the model's own default).
+Settings: `CLAUDE_CLI_PATH` (default `claude`), `CLAUDE_CLI_MODEL` (default
+`claude-opus-5-5`), `CLAUDE_CLI_EFFORT` (default unset = the model's own
+default). Not `CLAUDE_*`: Claude Code exports `CLAUDE_EFFORT` into its own
+shells, and a pilot launched from a session picked it up; it is also removed
+from the child's environment.
 
 ## Not changed
 

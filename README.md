@@ -108,7 +108,7 @@ comments.
 | `AI_CALL_DELAY_SECONDS` | `0` | Extra pause after each request |
 | `PERSONA_BATCH_SIZE` | `10` | Personas written per LLM request in phase 2 |
 | `VLLM_BASE_URL`, `VLLM_MODEL_NAME`, `VLLM_API_KEY` | — | For `AI_PROVIDER=vllm` |
-| `CLAUDE_CLI`, `CLAUDE_MODEL`, `CLAUDE_EFFORT` | `claude`, `claude-opus-5-5`, model default | For `AI_PROVIDER=claude_code` |
+| `CLAUDE_CLI_PATH`, `CLAUDE_CLI_MODEL`, `CLAUDE_CLI_EFFORT` | `claude`, `claude-opus-5-5`, model default | For `AI_PROVIDER=claude_code` |
 
 **Concurrency**
 

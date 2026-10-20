@@ -20,7 +20,7 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
   in headless mode (`claude -p`), with the survey's system prompt replacing
   Claude Code's and no tools, settings, hooks or MCP servers loaded. Uses the
   account Claude Code is logged in with; logs calls and total cost when a phase
-  ends. `CLAUDE_CLI`, `CLAUDE_MODEL`, `CLAUDE_EFFORT`. Design:
+  ends. `CLAUDE_CLI_PATH`, `CLAUDE_CLI_MODEL`, `CLAUDE_CLI_EFFORT`. Design:
   `docs/specs/2026-10-20-claude-code-backend-design.md`.
 - Scales take `order: [low, …, high]` for forms that list options out of order
   («هرگز» last); it overrides `coding`, and `validate` names any option of the

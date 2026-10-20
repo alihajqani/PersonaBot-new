@@ -29,7 +29,8 @@ def fake_cli(tmp_path: Path, envelope: dict | str, *, exit_code: int = 0) -> Pat
         f"log = open({str(tmp_path / 'calls.jsonl')!r}, 'a')\n"
         "log.write(json.dumps({'argv': sys.argv[1:], 'stdin': sys.stdin.read(),\n"
         "    'cwd': os.getcwd(),\n"
-        "    'quiet': os.environ.get('CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC')}) + '\\n')\n"
+        "    'quiet': os.environ.get('CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC'),\n"
+        "    'effort_env': os.environ.get('CLAUDE_EFFORT')}) + '\\n')\n"
         f"print({body!r})\n"
         f"sys.exit({exit_code})\n"
     )
@@ -44,7 +45,7 @@ def calls(tmp_path: Path) -> list[dict]:
 def client(tmp_path: Path, envelope: dict | str, **overrides) -> ClaudeCodeClient:
     settings = Settings(
         _env_file=None, ai_provider="claude_code",
-        claude_cli=str(fake_cli(tmp_path, envelope, exit_code=overrides.pop("exit_code", 0))),
+        claude_cli_path=str(fake_cli(tmp_path, envelope, exit_code=overrides.pop("exit_code", 0))),
         llm_max_retries=0, **overrides,
     )
     return ClaudeCodeClient(settings)
@@ -60,7 +61,7 @@ class TestCall:
 
     @pytest.mark.asyncio
     async def test_the_survey_prompt_replaces_claude_codes_and_nothing_else_loads(self, tmp_path):
-        await client(tmp_path, OK, claude_model="claude-sonnet-5-5", claude_effort="low").generate(
+        await client(tmp_path, OK, claude_cli_model="claude-sonnet-5-5", claude_cli_effort="low").generate(
             "SYSTEM PROMPT", "USER PROMPT", 0.7
         )
 
@@ -90,6 +91,25 @@ class TestCall:
         assert backend.cost_usd == pytest.approx(0.025)
 
 
+class TestClaudeCodesOwnEnvironment:
+    """Run from inside a Claude Code session, the shell carries CLAUDE_EFFORT=xhigh.
+
+    A pilot read it as this backend's setting and its children inherited it, so
+    every call ran at the most expensive effort without anyone asking for it.
+    """
+
+    @pytest.mark.asyncio
+    async def test_the_sessions_effort_is_not_read_or_passed_on(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("CLAUDE_EFFORT", "xhigh")
+        backend = client(tmp_path, OK)
+
+        await backend.generate("s", "u", 0.7)
+
+        (call,) = calls(tmp_path)
+        assert "--effort" not in call["argv"]
+        assert call["effort_env"] is None
+
+
 class TestErrors:
     @pytest.mark.asyncio
     async def test_a_usage_limit_is_a_quota_error(self, tmp_path):
@@ -109,5 +129,5 @@ class TestErrors:
 
 
 def test_the_factory_builds_it(tmp_path):
-    settings = Settings(_env_file=None, ai_provider="claude_code", claude_cli=str(fake_cli(tmp_path, OK)))
+    settings = Settings(_env_file=None, ai_provider="claude_code", claude_cli_path=str(fake_cli(tmp_path, OK)))
     assert isinstance(build_llm_client(settings), ClaudeCodeClient)
