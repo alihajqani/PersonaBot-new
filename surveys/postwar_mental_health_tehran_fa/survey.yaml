@@ -502,6 +502,10 @@ answering:
     max_retries: 2
     retry_scope: failed_constructs_only
   careless: {enabled: true, anchor_stickiness: 0.70, drift: [-1, 1], apply_static_answers: true}
+  # 2026-10-22: one step of response error on 25% of items. Simulated on the
+  # 100 gemma100 answer sets: K6 alpha 0.95 -> 0.89, GAD-2/PHQ-2 0.89/0.87 ->
+  # 0.74/0.76, COPE active 0.87 -> 0.70; clinical shares unchanged.
+  item_noise: {p: 0.25}
   reverse_tags: {direct: "[مستقیم]", reverse: "[معکوس]"}
 
 response_style_nudges:
