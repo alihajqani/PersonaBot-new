@@ -4,8 +4,8 @@
 # Live form: https://survey.porsline.ir/s/0iG4VEZy (Porsline classic, one
 # question per page, 86 pages incl. statement pages)
 # Population: adults 18-70 living in Tehran province.
-# Target: 530 valid submissions, each lasting 10-13 minutes, 5 in flight,
-# opened 1-2 minutes apart (form.pacing).
+# Target: 530 valid submissions, each lasting 10-13 minutes, 4 in flight,
+# opened 1-3 minutes apart (form.pacing).
 #
 # Instrument, as read off the extracted schema (79 questions):
 #   15 demographics, all free-text (name and mobile optional)  -> static_answers
@@ -30,7 +30,7 @@ form:
   max_pages: 400
   pacing:
     duration_minutes: [10, 13]
-    start_gap_seconds: [60, 120]
+    start_gap_seconds: [60, 180]   # 2026-10-21: client asked for 1-3 minutes
 
 prompt:
   # 2026-10-21: "از نزدیک" dropped and the context rewritten. Both pilots
