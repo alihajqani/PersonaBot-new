@@ -22,6 +22,10 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
   account Claude Code is logged in with; logs calls and total cost when a phase
   ends. `CLAUDE_CLI_PATH`, `CLAUDE_CLI_MODEL`, `CLAUDE_CLI_EFFORT`. Design:
   `docs/specs/2026-10-20-claude-code-backend-design.md`.
+- **`output/<survey>/submissions.csv`**: one row per submission the platform
+  confirmed, with the time the form was opened and submitted, the minutes it
+  took, the answer file and the persona, in `SUBMISSION_LOG_TIMEZONE` (default
+  `Asia/Tehran`) whatever the machine's time zone.
 - Scales take `order: [low, …, high]` for forms that list options out of order
   («هرگز» last); it overrides `coding`, and `validate` names any option of the
   scale's questions it does not list.

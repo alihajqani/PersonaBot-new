@@ -130,6 +130,7 @@ comments.
 | `BLOCK_HEAVY_ASSETS` | `True` | Abort image/font/media requests (faster on slow links; receipts lose decoration) |
 | `MAX_PAGES` | `40` | Default page budget when a survey sets no `form.max_pages` |
 | `SUBMISSION_DELAY_SECONDS` | `15` | Pause after each submission, per worker |
+| `SUBMISSION_LOG_TIMEZONE` | `Asia/Tehran` | Time zone of `output/<id>/submissions.csv` (one row per confirmed submission: opened, submitted, minutes, answer file, persona) |
 | `NAV_TIMEOUT_SECONDS` | `60` | Budget to load the form, per attempt |
 | `READY_TIMEOUT_SECONDS` | `45` | Budget for the provider's readiness check, per attempt |
 | `BROWSER_MAX_ATTEMPTS` | `3` | Route retries per unit of work (capped at 2 without Tor) |

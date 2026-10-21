@@ -147,6 +147,8 @@ class Settings(BaseSettings):
         ),
     )
     submission_delay_seconds: float = Field(default=15.0, ge=0)
+    # Time zone of output/<survey>/submissions.csv, whatever the machine's is.
+    submission_log_timezone: str = "Asia/Tehran"
 
     # --- per-attempt budgets ---
     # Deliberately tight rather than generous. With a pool of circuits to rotate
@@ -231,6 +233,17 @@ class Settings(BaseSettings):
     gemini_api_keys: tuple[SecretStr, ...] = ()
 
     # ---------------------------------------------------------------- validators
+
+    @field_validator("submission_log_timezone")
+    @classmethod
+    def _known_zone(cls, v: str) -> str:
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+        try:
+            ZoneInfo(v)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(f"SUBMISSION_LOG_TIMEZONE {v!r} is not a known time zone") from exc
+        return v
 
     @field_validator("browser_channel", mode="before")
     @classmethod

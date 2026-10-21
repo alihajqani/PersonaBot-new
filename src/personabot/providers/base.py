@@ -55,6 +55,7 @@ from personabot.errors import (
 from personabot.infrastructure.browser.factory import BrowserFactory, Circuit
 from personabot.infrastructure.browser.tor import ExitIpLedger, TorManager, verify_circuit
 from personabot.infrastructure.storage.json_store import read_json_or_none
+from personabot.infrastructure.storage.submission_log import SubmissionLog, SubmissionTiming
 from personabot.infrastructure.storage.workqueue import WorkQueue
 from personabot.logging_setup import get_logger
 from personabot.providers.pacing import FormTimer, StartGate
@@ -278,6 +279,26 @@ class FormSubmitter(ABC):
         self._ip_ledger: ExitIpLedger | None = None
         self._rng = random.Random()
         self._start_gate: StartGate | None = None
+        # When each page's form was opened, for submissions.csv.
+        self._opened_at: weakref.WeakKeyDictionary[Any, datetime] = weakref.WeakKeyDictionary()
+        self._submission_log: SubmissionLog | None = None
+
+    def _log(self) -> SubmissionLog:
+        if self._submission_log is None:
+            self._submission_log = SubmissionLog(
+                self.workspace.output_dir / "submissions.csv",
+                self.settings.submission_log_timezone,
+            )
+        return self._submission_log
+
+    def _record(self, timing: SubmissionTiming | None, payload: Any, name: str, label: str) -> None:
+        persona = payload.get("_persona") if isinstance(payload, dict) else None
+        if isinstance(persona, dict):
+            persona = persona.get("id")
+        self._log().record(
+            timing or SubmissionTiming.now(), answer_file=name,
+            persona=str(persona) if persona else None, label=label,
+        )
 
     def _ledger(self) -> ExitIpLedger:
         """This survey's used exit IPs, loaded on first use."""
@@ -355,7 +376,7 @@ class FormSubmitter(ABC):
 
     # --- one submission ---
 
-    async def submit_one(self, answers: dict[str, str], label: str) -> None:
+    async def submit_one(self, answers: dict[str, str], label: str) -> SubmissionTiming:
         """Submit one answer set. Raises SubmissionError on any failure.
 
         Retries on a fresh route when the *route* failed, which is the common
@@ -366,16 +387,18 @@ class FormSubmitter(ABC):
         answer set goes back to the queue rather than being replayed against a
         form that may already hold it.
         """
-        await on_circuit(
+        return await on_circuit(
             browser=self.browser,
             label=label,
             attempts=self.settings.effective_browser_attempts,
             body=lambda circuit: self._submit_once(circuit, answers, label),
         )
 
-    async def _submit_once(self, circuit: Circuit, answers: dict[str, str], label: str) -> None:
+    async def _submit_once(
+        self, circuit: Circuit, answers: dict[str, str], label: str
+    ) -> SubmissionTiming:
         page = await self._open(circuit, label)
-        await self._fill_and_submit(page, answers, label)
+        return await self._fill_and_submit(page, answers, label)
 
     async def _open(self, circuit: Circuit, label: str) -> Any:
         """Open the form on ``circuit`` and run the provider's ``prepare``.
@@ -401,6 +424,7 @@ class FormSubmitter(ABC):
                 )
 
         page = await circuit.context.new_page()
+        self._opened_at[page] = datetime.now(timezone.utc)
         if exit_ip:
             self._exit_ips[page] = exit_ip
         page.set_default_timeout(self.settings.ready_timeout_seconds * 1000)
@@ -421,7 +445,9 @@ class FormSubmitter(ABC):
             raise SubmissionError(f"{label}: {type(exc).__name__}: {exc}") from exc
         return page
 
-    async def _fill_and_submit(self, page: Any, answers: dict[str, str], label: str) -> None:
+    async def _fill_and_submit(
+        self, page: Any, answers: dict[str, str], label: str
+    ) -> SubmissionTiming:
         """Fill every page and submit. Never raises CircuitError.
 
         By the time this runs the form may already hold part of the response —
@@ -453,6 +479,8 @@ class FormSubmitter(ABC):
             exit_ip = self._exit_ips.pop(page, None)
             if exit_ip and self.settings.unique_exit_ips:
                 self._ledger().record(exit_ip, label=label)
+            submitted_at = datetime.now(timezone.utc)
+            return SubmissionTiming(self._opened_at.pop(page, submitted_at), submitted_at)
 
         except (SubmissionError, CircuitError) as exc:
             await self._write_receipt(page, label)
@@ -525,7 +553,7 @@ class FormSubmitter(ABC):
 
                     label = f"{self.name}-{index:03d}"
                     try:
-                        await self.submit_one(split_answer_file(payload)[1], label)
+                        timing = await self.submit_one(split_answer_file(payload)[1], label)
                     except (SubmissionError, CircuitError, TorError) as exc:
                         # CircuitError reaches here only once every route in
                         # the budget has failed. The answer file is released
@@ -535,6 +563,7 @@ class FormSubmitter(ABC):
                         return
 
                     claimed.complete()
+                    self._record(timing, payload, name, label)
                     result.record_success()
 
                 if self.settings.submission_delay_seconds:
@@ -665,15 +694,17 @@ class FormSubmitter(ABC):
                         continue
 
                     with claimed:
-                        _, answers = split_answer_file(read_json_or_none(claimed.path) or {})
+                        payload = read_json_or_none(claimed.path) or {}
+                        _, answers = split_answer_file(payload)
                         log.info("%s: scenario %s -> %s", label, drawn, name)
                         try:
-                            await self._fill_and_submit(page, answers, label)
+                            timing = await self._fill_and_submit(page, answers, label)
                         except SubmissionError as exc:
                             log.error("%s failed: %s", name, exc)
                             result.record_failure(name, str(exc), retryable=True)
                             continue
                         claimed.complete()
+                        self._record(timing, payload, name, label)
                         result.record_success()
 
                 if self.settings.submission_delay_seconds:
