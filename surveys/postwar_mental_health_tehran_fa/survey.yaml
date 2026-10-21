@@ -301,6 +301,10 @@ population:
 
   # How the respondent types each free-text answer. Kept out of the LLM's hands
   # so the wording varies the way real typed answers do, deterministically.
+  # The form validates these fields (definition served on load): children and
+  # mobile take digits only; name, gender, marital status, job, province and the
+  # five history questions take Persian letters, space and ZWNJ only, so no
+  # «،», «.» or «/» anywhere below.
   derived_fields:
     - name: name_style
       dist: categorical
@@ -337,7 +341,7 @@ population:
       cases:
         - when: "children == 0"
           dist: categorical
-          choices: [["0", 0.55], ["ندارم", 0.40], ["هیچ", 0.05]]
+          choices: [["0", 1.0]]   # a digits-only field on the form
         - {default: true, dist: derived, expr: "children"}
     - name: no_text
       dist: categorical
@@ -347,7 +351,7 @@ population:
       cases:
         - when: "displaced_by_war == 'بله'"
           dist: categorical
-          choices: [["بله", 0.70], ["بله، موقتاً از تهران رفتیم", 0.20], ["بله، چند روز به شهرستان رفتیم", 0.10]]
+          choices: [["بله", 0.70], ["بله موقتاً از تهران رفتیم", 0.20], ["بله چند روز به شهرستان رفتیم", 0.10]]
         - {default: true, dist: derived, expr: "no_text"}
 
 # -----------------------------------------------------------------------------
@@ -453,7 +457,7 @@ static_answers:
   - name: full_name
     match: {question_id: "54228147"}
     # Optional on the form (aria-required="false"): a quarter leave it blank.
-    value: "{% set d = persona.derived %}{% if d.name_style == 'full' %}{{ d.first_name }} {{ d.last_name }}{% elif d.name_style == 'first' %}{{ d.first_name }}{% elif d.name_style == 'initials' %}{{ d.first_name[0] }}.{{ d.last_name[0] }}{% endif %}"
+    value: "{% set d = persona.derived %}{% if d.name_style == 'full' %}{{ d.first_name }} {{ d.last_name }}{% elif d.name_style == 'first' %}{{ d.first_name }}{% elif d.name_style == 'initials' %}{{ d.first_name[0] }} {{ d.last_name[0] }}{% endif %}"
     exclude_from_psychometrics: true
   - {name: gender, match: {question_id: "54228224"}, value: "{{ persona.derived.gender_text }}", exclude_from_psychometrics: true}
   - {name: age, match: {question_id: "54228254"}, value: "{{ persona.demographics.age }}", exclude_from_psychometrics: true}
@@ -470,7 +474,7 @@ static_answers:
   - {name: displaced_by_war, match: {question_id: "54228867"}, value: "{{ persona.derived.displacement_text }}", exclude_from_psychometrics: true}
   - name: physical_illness
     match: {question_id: "54229145"}
-    value: "{% set v = persona.demographics.physical_illness %}{{ persona.derived.no_text if v == 'ندارد' else 'بله، ' ~ v }}"
+    value: "{% set v = persona.demographics.physical_illness %}{{ persona.derived.no_text if v == 'ندارد' else 'بله ' ~ v }}"
     exclude_from_psychometrics: true
   - name: psychological_services
     match: {question_id: "54229230"}
@@ -478,7 +482,7 @@ static_answers:
     exclude_from_psychometrics: true
   - name: psychiatric_diagnosis
     match: {question_id: "54229308"}
-    value: "{% set v = persona.demographics.psychiatric_diagnosis %}{{ persona.derived.no_text if v == 'ندارد' else 'بله، ' ~ v }}"
+    value: "{% set v = persona.demographics.psychiatric_diagnosis %}{{ persona.derived.no_text if v == 'ندارد' else 'بله ' ~ v }}"
     exclude_from_psychometrics: true
   # Optional; left blank so no real person's number is ever submitted.
   - {name: mobile, match: {question_id: "54229350"}, value: "", exclude_from_psychometrics: true}
