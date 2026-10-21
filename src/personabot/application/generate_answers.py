@@ -219,6 +219,10 @@ async def generate_for_persona(
             pending = failed if completeness.retry_scope == "failed_constructs_only" else \
                 instrument.grouped_by_construct()
 
+    noise = instrument.item_noise(answers, careless_rng(f"{persona.id}/item-noise"))
+    if noise:
+        log.info("[%s] item noise moved %d answer(s) one step.", persona.id, len(noise))
+        answers.update(noise)
     return answers
 
 

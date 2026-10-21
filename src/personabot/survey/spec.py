@@ -428,6 +428,18 @@ class CarelessSpec(_Base):
     apply_static_answers: bool = True
 
 
+class ItemNoiseSpec(_Base):
+    """Response error added in code after the model answers.
+
+    A model answering one construct in one request keeps its items on the same
+    option, so alphas come out at 0.95+. With ``p`` > 0 each psychometric item
+    moves one step along its scale (low to high, honouring ``order``) with
+    probability ``p``. Off by default.
+    """
+
+    p: float = Field(default=0.0, ge=0, le=1)
+
+
 class ReverseTagsSpec(_Base):
     direct: str = "[direct]"
     reverse: str = "[reverse]"
@@ -454,6 +466,7 @@ class AnsweringSpec(_Base):
     fuzzy: FuzzySpec = Field(default_factory=FuzzySpec)
     completeness: CompletenessSpec = Field(default_factory=CompletenessSpec)
     careless: CarelessSpec = Field(default_factory=CarelessSpec)
+    item_noise: ItemNoiseSpec = Field(default_factory=ItemNoiseSpec)
     reverse_tags: ReverseTagsSpec = Field(default_factory=ReverseTagsSpec)
 
 

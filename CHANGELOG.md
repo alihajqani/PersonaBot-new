@@ -26,6 +26,11 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
   confirmed, with the time the form was opened and submitted, the minutes it
   took, the answer file and the persona, in `SUBMISSION_LOG_TIMEZONE` (default
   `Asia/Tehran`) whatever the machine's time zone.
+- **`answering.item_noise: {p: …}`**: response error added in code after the
+  model answers — each psychometric item moves one step along its scale with
+  probability `p` (honouring `order`; static answers untouched; off by
+  default). A model answering a construct in one request keeps its items on one
+  option, giving alphas of 0.95+ that no prompt wording brought down.
 - Scales take `order: [low, …, high]` for forms that list options out of order
   («هرگز» last); it overrides `coding`, and `validate` names any option of the
   scale's questions it does not list.

@@ -264,3 +264,62 @@ class TestResponseStyle:
         assert bands
         for value in bands.values():
             assert value in spec.population.bands.labels
+
+
+class TestItemNoise:
+    """Response error added in code, after the model has answered.
+
+    Pilots of 50-100 respondents gave alphas of 0.95-0.97 whatever the prompt
+    said: a model answering one construct in one request keeps every item on
+    the same option. Real respondents slip by a step now and then.
+    """
+
+    @staticmethod
+    def answered(instrument):
+        answers = {}
+        for question_id in instrument.psychometric_ids:
+            options = instrument.schema[question_id].option_values
+            answers[question_id] = options[len(options) // 2]
+        return answers
+
+    def test_off_by_default(self, spec, schema):
+        instrument = Instrument(spec, schema)
+        answers = self.answered(instrument)
+        assert instrument.item_noise(answers, random.Random(1)) == {}
+
+    def test_moves_items_one_step_along_the_scale(self, spec, schema):
+        noisy = copy.deepcopy(spec)
+        noisy.answering.item_noise.p = 1.0
+        instrument = Instrument(noisy, schema)
+        answers = self.answered(instrument)
+
+        changed = instrument.item_noise(answers, random.Random(2))
+
+        assert set(changed) == set(instrument.psychometric_ids)
+        for question_id, value in changed.items():
+            question = instrument.schema[question_id]
+            before = instrument.numeric_code(question, answers[question_id])
+            assert abs(instrument.numeric_code(question, value) - before) == 1
+
+    def test_follows_an_explicit_order_not_the_list(self, spec, schema):
+        question = schema["39021295"]
+        shown = question.option_values
+        noisy = copy.deepcopy(spec)
+        noisy.answering.item_noise.p = 1.0
+        for scale in noisy.scales:
+            if scale.name == "freq5":
+                scale.order = [shown[4], shown[0], shown[1], shown[2], shown[3]]
+        instrument = Instrument(noisy, schema)
+
+        moved = instrument.item_noise({"39021295": shown[4]}, random.Random(3))
+
+        assert moved == {"39021295": shown[0]}, "the low end can only move up the order"
+
+    def test_static_answers_are_never_touched(self, spec, schema):
+        noisy = copy.deepcopy(spec)
+        noisy.answering.item_noise.p = 1.0
+        instrument = Instrument(noisy, schema)
+        static_ids = {qid for qid, b in instrument.bindings.items() if b.is_static}
+        answers = {qid: "x" for qid in static_ids}
+
+        assert instrument.item_noise(answers, random.Random(4)) == {}

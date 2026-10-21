@@ -419,6 +419,31 @@ class Instrument:
                 answers[question.question_id] = options[max(0, min(len(options) - 1, index))]
         return answers
 
+    def item_noise(self, answers: Mapping[str, str], rng: random.Random) -> dict[str, str]:
+        """Move some psychometric answers one step along their scale.
+
+        Returns only the answers that changed. The step runs along the scale's
+        low-to-high sequence (``order`` when declared, otherwise the options as
+        listed), and turns back at either end rather than piling onto it.
+        """
+        p = self.spec.answering.item_noise.p
+        if p <= 0:
+            return {}
+        changed: dict[str, str] = {}
+        for question_id in self.psychometric_ids:
+            value = answers.get(question_id)
+            binding = self.bindings[question_id]
+            sequence = (binding.scale.order if binding.scale and binding.scale.order
+                        else binding.question.option_values)
+            if value not in sequence or len(sequence) < 2 or rng.random() >= p:
+                continue
+            index = sequence.index(value)
+            step = rng.choice((-1, 1))
+            if not 0 <= index + step < len(sequence):
+                step = -step
+            changed[question_id] = sequence[index + step]
+        return changed
+
     # -------------------------------------------------------- response style
 
     def response_style_text(self, style: Mapping[str, Any]) -> str:
