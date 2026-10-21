@@ -100,7 +100,7 @@ from urllib.parse import urlsplit
 from personabot.domain.models import Option, Question, QuestionType
 from personabot.domain.scenarios import identify_scenario
 from personabot.domain.text import normalize_for_match
-from personabot.errors import ExtractionError, SubmissionError
+from personabot.errors import ExtractionError, SubmissionError, SubmissionUncertainError
 from personabot.logging_setup import get_logger
 from personabot.providers.base import FormSubmitter, SchemaExtractor
 from personabot.providers.registry import register_extractor, register_submitter
@@ -122,6 +122,12 @@ _SETTLE_MS = 700          # after the question changes, before we touch anything
 _CHANGE_TIMEOUT_MS = 8_000
 _END_TIMEOUT_MS = 15_000  # submitting is a round trip, not a local transition
 _POLL_MS = 300
+# The SPA can still be on its loader after navigation has gone idle — on a busy
+# server or a slow route, for tens of seconds (2026-10-21: 11 of 22 sessions).
+_RENDER_TIMEOUT_MS = 45_000
+# How long a submit request that is still in flight is waited for before the
+# outcome is called uncertain. A quiet page (nothing sent) is given 15 s.
+_CONFIRM_TIMEOUT_S = 90.0
 _COMBOBOX_TIMEOUT_MS = 3_000
 _NAV_ATTEMPTS = 3
 # Statement pages a scenario may sit behind (welcome text, instructions).
@@ -413,6 +419,11 @@ async def _navigate(page: Any, state: dict[str, Any]) -> dict[str, Any] | None:
 async def _click_start(page: Any) -> bool:
     """Get past the welcome page. True if a question is now showing."""
     state = await _read_state(page)
+    for _ in range(_RENDER_TIMEOUT_MS // _POLL_MS):
+        if state["hasStart"] or state["questions"] or state["hasSubmit"]:
+            break
+        await page.wait_for_timeout(_POLL_MS)
+        state = await _read_state(page)
     if not state["hasStart"]:
         return bool(state["questions"]) or state["hasSubmit"]
 
@@ -600,6 +611,16 @@ class PorslineSubmitter(FormSubmitter):
         self._accepted: weakref.WeakKeyDictionary[Any, list[str]] = (
             weakref.WeakKeyDictionary()
         )
+        # Every same-origin write the page sent, as [url, status or None], and
+        # how many of them predate the click on the end button. Whether the
+        # answers ever left the browser decides what a missing confirmation
+        # means: nothing sent is safe to retry, sent-and-unanswered is not.
+        self._writes: weakref.WeakKeyDictionary[Any, list[list[Any]]] = (
+            weakref.WeakKeyDictionary()
+        )
+        self._writes_before_end: weakref.WeakKeyDictionary[Any, int] = (
+            weakref.WeakKeyDictionary()
+        )
 
     async def prepare(self, page: Any) -> None:
         self._watch_for_accepted_response(page)
@@ -630,19 +651,30 @@ class PorslineSubmitter(FormSubmitter):
     def _watch_for_accepted_response(self, page: Any) -> None:
         """Record the API writes the server accepts while this page is open."""
         accepted: list[str] = []
+        writes: list[list[Any]] = []
         self._accepted[page] = accepted
+        self._writes[page] = writes
         host = urlsplit(self.workspace.require_form_url()).netloc
+
+        def is_write(method: str, url: str) -> bool:
+            return method in ("POST", "PUT", "PATCH") and urlsplit(url).netloc == host
+
+        def on_request(request: Any) -> None:
+            if is_write(request.method, request.url):
+                writes.append([request.url, None])
 
         def on_response(response: Any) -> None:
             request = response.request
-            if request.method not in ("POST", "PUT", "PATCH"):
+            if not is_write(request.method, response.url):
                 return
-            parts = urlsplit(response.url)
-            if parts.netloc != host or not _SUBMIT_ENDPOINT.search(parts.path):
-                return
-            if 200 <= response.status < 300:
+            for write in writes:
+                if write[0] == response.url and write[1] is None:
+                    write[1] = response.status
+                    break
+            if _SUBMIT_ENDPOINT.search(urlsplit(response.url).path) and 200 <= response.status < 300:
                 accepted.append(response.url)
 
+        page.on("request", on_request)
         page.on("response", on_response)
 
     async def fill_page(self, page: Any, answers: dict[str, str]) -> int:
@@ -793,6 +825,7 @@ class PorslineSubmitter(FormSubmitter):
 
         signature = state["signature"]
         log.info("Reached the end of the form; submitting.")
+        self._writes_before_end[page] = len(self._writes.get(page, []))
 
         for attempt in range(1, _NAV_ATTEMPTS + 1):
             if not await page.evaluate(_CLICK_END_BUTTON, _END_MARK):
@@ -827,9 +860,15 @@ class PorslineSubmitter(FormSubmitter):
     async def detect_success(self, page: Any) -> bool:
         from playwright.async_api import Error as PlaywrightError
 
-        for _ in range(15):
+        loop = asyncio.get_running_loop()
+        started = loop.time()
+        sent = self._writes.get(page, [])[self._writes_before_end.get(page, 0):]
+        while True:
             if self._accepted.get(page):
                 log.debug("Server accepted %s.", self._accepted[page][-1])
+                return True
+            if any(status is not None and 200 <= status < 300 for _, status in sent):
+                log.debug("Server accepted the submit request.")
                 return True
             for selector in _SUCCESS_SELECTORS:
                 try:
@@ -837,7 +876,23 @@ class PorslineSubmitter(FormSubmitter):
                         return True
                 except PlaywrightError:
                     continue
-            await asyncio.sleep(1)
+            waited = loop.time() - started
+            in_flight = any(status is None for _, status in sent)
+            if waited >= _CONFIRM_TIMEOUT_S or (not in_flight and waited >= min(15.0, _CONFIRM_TIMEOUT_S)):
+                break
+            await asyncio.sleep(0.5)
+
+        unanswered = [url for url, status in sent if status is None]
+        if unanswered:
+            raise SubmissionUncertainError(
+                f"{len(unanswered)} submit request(s) left the browser and were never "
+                f"answered within {_CONFIRM_TIMEOUT_S:.0f}s ({unanswered[-1]}). The "
+                f"response may have landed: check the survey's own count before "
+                f"re-running this file."
+            )
+        if sent:
+            log.warning("The server refused the submit request(s): %s",
+                        ", ".join(f"{status} {url}" for url, status in sent))
 
         # Nothing confirmed it. Say what the page was showing, because "no
         # success confirmation" alone gave no way to tell a rejected submission

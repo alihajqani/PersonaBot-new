@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from personabot.errors import SubmissionUncertainError
 from personabot.providers.base import FormSubmitter
 from personabot.settings import Settings
 from personabot.survey.spec import FormSpec
@@ -130,3 +131,24 @@ class TestSubmissionLog:
         await submitter.run()
 
         assert [r["answer_file"] for r in rows(log)] == ["a1b2.json", "c3d4.json"]
+
+
+class _Uncertain(_OnePage):
+    async def detect_success(self, page):
+        raise SubmissionUncertainError("the submit request was sent and never answered")
+
+
+class TestUncertainSubmission:
+    @pytest.mark.asyncio
+    async def test_is_set_aside_instead_of_returned_to_the_queue(self, tmp_path):
+        """Retrying a submission that may have landed would submit it twice."""
+        submitter, log = make(tmp_path)
+        submitter.__class__ = _Uncertain
+        answers = submitter.workspace.answers_dir
+
+        await submitter.run()
+
+        assert (answers / "uncertain" / "a1b2.json").exists()
+        assert not (answers / "a1b2.json").exists()
+        assert not (answers / "done" / "a1b2.json").exists()
+        assert not log.exists()

@@ -43,6 +43,17 @@ Format: **symptom** → cause → what the code does now (where).
   `porsline_v2`.
 - **Both phases stop a fifth of the way** → one question per page → set
   `form.max_pages` above the question count.
+- **«no question ever rendered» on many sessions at once** → the SPA was still
+  on its loader after `networkidle` → `_click_start` waits up to
+  `_RENDER_TIMEOUT_MS` for «شروع» or a question.
+- **Filled to the end, «ارسال» clicked, no confirmation, page back on an early
+  question** → a free-text field failed the form's own validation (the
+  definition served on load has `regex_type` 6 = digits only, 7 = Persian
+  letters/space/ZWNJ only) → static answers must obey it: no «ندارم» in a digit
+  field, no «،» «.» «/» in a Persian-only one.
+- **«ارسال» clicked, request sent, no answer** → outcome unknown →
+  `SubmissionUncertainError`, file moved to `answers/uncertain/`; compare the
+  survey's own response count before re-queuing it.
 
 ## Porsline grouped renderer (`providers/porsline_v2`)
 

@@ -13,12 +13,14 @@ during a full walk of the live form.
 
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 
 import pytest
 
 from personabot.domain.models import Option, Question, QuestionType
-from personabot.errors import ExtractionError
+from personabot.errors import ExtractionError, SubmissionUncertainError
+from personabot.providers import porsline
 from personabot.providers.porsline import (
     _CLICK_END_BUTTON,
     _END_MARK,
@@ -668,3 +670,120 @@ class TestBleedGuard:
         state = await (await dom(GROUPED_PAGE_HTML)).evaluate(_PROBE)
         assert state["pageRadios"] == 2 * len(_AGREE5)
 
+
+
+class TestSlowStart:
+    """The welcome page may render after navigation has gone idle.
+
+    2026-10-21, four sessions in one throttled browser: the SPA was still on its
+    loader when `prepare` first looked, found neither «شروع» nor a question, and
+    gave up at once — 11 of 22 sessions failed before answering anything.
+    """
+
+    @pytest.mark.asyncio
+    async def test_waits_for_the_welcome_page_to_render(self, dom):
+        question = _intro("9", "", "سؤال") + '<input type="text">'
+        script = (
+            "setTimeout(() => {"
+            " const b = document.createElement('button'); b.textContent = 'شروع';"
+            f" b.onclick = () => {{ document.getElementById('app').innerHTML = {json.dumps(question)}; }};"
+            " document.getElementById('app').appendChild(b);"
+            "}, 1500);"
+        )
+        page = await dom(f'<div id="app"></div><script>{script}</script>')
+
+        assert await porsline._click_start(page)
+
+    @pytest.mark.asyncio
+    async def test_gives_up_once_the_render_budget_is_spent(self, dom, monkeypatch):
+        monkeypatch.setattr(porsline, "_RENDER_TIMEOUT_MS", 600)
+        page = await dom('<div id="app">loading</div>')
+
+        assert not await porsline._click_start(page)
+
+
+class _Event:
+    def __init__(self, method, url, status=None):
+        self.method, self.url, self.status = method, url, status
+        self.request = self
+
+
+class _Locator:
+    @property
+    def first(self):
+        return self
+
+    async def is_visible(self, timeout=0):
+        return False
+
+
+class _QuietPage:
+    """A last page that never shows a success screen; events are fired by hand."""
+
+    def __init__(self):
+        self.handlers = {}
+
+    def on(self, event, handler):
+        self.handlers.setdefault(event, []).append(handler)
+
+    def fire(self, event, payload):
+        for handler in self.handlers.get(event, []):
+            handler(payload)
+
+    def locator(self, selector):
+        return _Locator()
+
+    async def evaluate(self, script, *args):
+        return {"questions": [{"id": "79"}], "hasSubmit": False, "hasStart": False, "signature": "79"}
+
+
+SUBMIT_URL = "https://survey.porsline.ir/api/surveys/x/responses/"
+
+
+class TestSubmitConfirmation:
+    """Whether the answers left the browser decides what a missing confirmation means.
+
+    2026-10-21: two forms clicked «ارسال», the button vanished, and no
+    confirmation came within the 15 s the code waited. Returning them to the
+    queue risks submitting them twice; dropping them loses answers that never
+    left. Only the request itself tells the two apart.
+    """
+
+    @staticmethod
+    def submitter(monkeypatch):
+        monkeypatch.setattr(porsline, "_CONFIRM_TIMEOUT_S", 0.3)
+        sub = PorslineSubmitter(
+            SimpleNamespace(settings=None, require_form_url=lambda: "https://survey.porsline.ir/s/x"), None
+        )
+        page = _QuietPage()
+        sub._watch_for_accepted_response(page)
+        return sub, page
+
+    @pytest.mark.asyncio
+    async def test_nothing_sent_is_a_plain_failure(self, monkeypatch):
+        sub, page = self.submitter(monkeypatch)
+        assert await sub.detect_success(page) is False
+
+    @pytest.mark.asyncio
+    async def test_sent_and_unanswered_is_uncertain(self, monkeypatch):
+        sub, page = self.submitter(monkeypatch)
+        page.fire("request", _Event("POST", SUBMIT_URL))
+
+        with pytest.raises(SubmissionUncertainError):
+            await sub.detect_success(page)
+
+    @pytest.mark.asyncio
+    async def test_sent_and_refused_is_a_plain_failure(self, monkeypatch):
+        sub, page = self.submitter(monkeypatch)
+        page.fire("request", _Event("POST", SUBMIT_URL))
+        page.fire("response", _Event("POST", SUBMIT_URL, status=400))
+
+        assert await sub.detect_success(page) is False
+
+    @pytest.mark.asyncio
+    async def test_sent_and_accepted_is_success(self, monkeypatch):
+        sub, page = self.submitter(monkeypatch)
+        page.fire("request", _Event("POST", SUBMIT_URL))
+        page.fire("response", _Event("POST", SUBMIT_URL, status=201))
+
+        assert await sub.detect_success(page) is True

@@ -120,6 +120,17 @@ class SubmissionError(BrowserError):
     retryable = True
 
 
+class SubmissionUncertainError(SubmissionError):
+    """The answers may have reached the platform, but nothing confirmed it.
+
+    Retrying could submit them twice, so the answer file is set aside in
+    ``answers/uncertain/`` for someone to check against the survey's own
+    response count.
+    """
+
+    retryable = False
+
+
 class CircuitError(BrowserError):
     """The route this attempt travelled was unusable — dead, too slow, or
     serving something other than the form.

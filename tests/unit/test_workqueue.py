@@ -54,6 +54,14 @@ class TestClaiming:
         item.release()
         assert (queue.root / "item0.json").exists()
 
+    def test_set_aside_takes_the_work_out_of_the_queue(self, queue):
+        """For work whose outcome is unknown: neither redone nor counted done."""
+        item = queue.claim("item0.json")
+        item.set_aside("uncertain")
+        assert (queue.root / "uncertain" / "item0.json").exists()
+        assert "item0.json" not in queue.pending_names()
+        assert not (queue.done_dir / "item0.json").exists()
+
     def test_context_manager_releases_on_failure(self, queue):
         """A crash must not strand work in inprogress/ forever."""
         with pytest.raises(RuntimeError):

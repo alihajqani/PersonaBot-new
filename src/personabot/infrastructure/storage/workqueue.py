@@ -60,6 +60,16 @@ class ClaimedItem:
         self._settled = True
         log.debug("Completed %s", self.name)
 
+    def set_aside(self, folder: str) -> None:
+        """Move the work out of the queue into ``<root>/<folder>/``, neither redone nor done."""
+        if self._settled:
+            return
+        destination = self.queue.root / folder / self.name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(self.path), str(destination))
+        self._settled = True
+        log.warning("Set aside %s in %s/.", self.name, folder)
+
     def release(self) -> None:
         """Return the work to the queue for a later attempt."""
         if self._settled:

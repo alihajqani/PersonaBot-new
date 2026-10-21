@@ -50,6 +50,7 @@ from personabot.errors import (
     ItemAlreadyClaimed,
     PageBudgetExceeded,
     SubmissionError,
+    SubmissionUncertainError,
     TorError,
 )
 from personabot.infrastructure.browser.factory import BrowserFactory, Circuit
@@ -482,6 +483,9 @@ class FormSubmitter(ABC):
             submitted_at = datetime.now(timezone.utc)
             return SubmissionTiming(self._opened_at.pop(page, submitted_at), submitted_at)
 
+        except SubmissionUncertainError as exc:
+            await self._write_receipt(page, label)
+            raise SubmissionUncertainError(f"{label}: {exc}") from exc
         except (SubmissionError, CircuitError) as exc:
             await self._write_receipt(page, label)
             raise SubmissionError(f"{label}: {exc}") from exc
@@ -554,6 +558,11 @@ class FormSubmitter(ABC):
                     label = f"{self.name}-{index:03d}"
                     try:
                         timing = await self.submit_one(split_answer_file(payload)[1], label)
+                    except SubmissionUncertainError as exc:
+                        log.error("%s may have been submitted: %s", name, exc)
+                        claimed.set_aside("uncertain")
+                        result.record_failure(name, str(exc))
+                        return
                     except (SubmissionError, CircuitError, TorError) as exc:
                         # CircuitError reaches here only once every route in
                         # the budget has failed. The answer file is released
@@ -699,6 +708,11 @@ class FormSubmitter(ABC):
                         log.info("%s: scenario %s -> %s", label, drawn, name)
                         try:
                             timing = await self._fill_and_submit(page, answers, label)
+                        except SubmissionUncertainError as exc:
+                            log.error("%s may have been submitted: %s", name, exc)
+                            claimed.set_aside("uncertain")
+                            result.record_failure(name, str(exc))
+                            continue
                         except SubmissionError as exc:
                             log.error("%s failed: %s", name, exc)
                             result.record_failure(name, str(exc), retryable=True)

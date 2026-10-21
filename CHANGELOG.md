@@ -32,6 +32,17 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
 
 ### Fixed
 
+- **Porsline: sessions that started before the form had rendered** failed at
+  once with «Clicked «شروع» but no question ever rendered» — the SPA can sit on
+  its loader after navigation goes idle (11 of 22 sessions on a busy server).
+  The start now waits up to 45 s for the welcome page or a question.
+- **Porsline: a submission nobody confirmed was retried.** Every same-origin
+  write is now tracked; after «ارسال» a request that left the browser and was
+  never answered within 90 s makes the outcome *uncertain*
+  (`SubmissionUncertainError`), and the answer file is set aside in
+  `answers/uncertain/` instead of going back to the queue, so it cannot be
+  submitted twice. Nothing sent, or a refused request, is still retried; any
+  2xx write after «ارسال» now counts as confirmation.
 - `make deliver CLIENT=… SURVEY=…` failed its test step: make exports
   command-line variables, so SURVEY reached the test run and selected the
   client's survey in tests asserting that nothing is selected. Tests now clear
