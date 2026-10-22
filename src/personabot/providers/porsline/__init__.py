@@ -127,7 +127,7 @@ _POLL_MS = 300
 _RENDER_TIMEOUT_MS = 45_000
 # How long a submit request that is still in flight is waited for before the
 # outcome is called uncertain. A quiet page (nothing sent) is given 15 s.
-_CONFIRM_TIMEOUT_S = 90.0
+_CONFIRM_TIMEOUT_S = 240.0  # 2026-10-22: from home internet, answers took over 90 s
 _COMBOBOX_TIMEOUT_MS = 3_000
 _NAV_ATTEMPTS = 3
 # Statement pages a scenario may sit behind (welcome text, instructions).
