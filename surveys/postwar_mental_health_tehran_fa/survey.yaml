@@ -499,7 +499,7 @@ answering:
     # Static answers (even blank ones) always count; every scale item is needed.
     min_ratio: 1.0
     denominator: answerable
-    max_retries: 2
+    max_retries: 8   # 2026-10-24: under Google 429 storms personas died at 60-97% after 3 attempts
     retry_scope: failed_constructs_only
   careless: {enabled: true, anchor_stickiness: 0.70, drift: [-1, 1], apply_static_answers: true}
   # 2026-10-22: one step of response error on 25% of items. Simulated on the
