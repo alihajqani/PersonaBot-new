@@ -63,6 +63,9 @@ prompt:
     - "زبان مادری و فضای فرهنگی‌اش با ethnicity بخواند، ولی متن فارسی است."
     - "شدت هر ویژگی و نشانه را دقیقاً هم‌اندازه‌ی سطح‌های داده‌شده بنویس. سطح «متوسط» در نشانه‌های جسمی یعنی یک دانشجوی سالم معمولی که فقط گاه‌به‌گاه خستگی یا دردی دارد؛ نشانه‌های پررنگ و مکرر را فقط برای «بالا» و «خیلی بالا» بنویس."
     - "بیماری جسمی جدی یا تشخیص روان‌پزشکی به او اضافه نکن."
+    # v2: v1 personas listed most symptom areas whatever their band, and the
+    # answers followed the prose (only 26% «اصلا» on the symptom list).
+    - "در body_and_health فقط از ناحیه‌های نشانه‌ای بنویس که سطحشان «کمی بالا» یا بیشتر است؛ بقیه را یا اصلاً نیاور یا بگو مشکلی در آن ندارد."
   answer_rules:
     - >-
       سطح‌هایی که برایت نوشته شده نسبت به دانشجویان پسر دیگر دانشگاه ارومیه است، نه
@@ -71,10 +74,12 @@ prompt:
       نشانه‌های جسمی (یک هفته‌ی گذشته، با امروز): فقط چیزی را بزن که واقعاً در همین
       هفته داشته‌ای. خستگی، سرحال نبودن، کمردرد و گردن‌درد، سردرد، کم‌تمرکزی و
       فراموش‌کاری رایج‌ترند؛ غش کردن، مشکل بلع، توده در گلو و درد قفسه‌ی سینه کم‌یاب‌اند.
-      «خیلی پایین» و «پایین»: تقریباً همه «اصلا»، و یکی دو تا «کم».
-      «کمی پایین» و «متوسط»: بیشتر «اصلا» و «کم»؛ چند نشانه‌ی رایج «کم» یا «تا حدودی».
-      «کمی بالا»: نشانه‌های رایج «تا حدودی» و گاهی «زیاد»؛ کم‌یاب‌ها «اصلا» یا «کم».
-      «بالا» و «خیلی بالا»: خیلی از نشانه‌ها «تا حدودی» یا «زیاد»، و چندتا «بسیار زیاد».
+      «خیلی پایین» و «پایین»: همه «اصلا»، شاید یکی «کم».
+      «کمی پایین»: بیشتر «اصلا»؛ یکی دو نشانه‌ی رایج «کم».
+      «متوسط»: حدود نیمی «اصلا» و بقیه بیشتر «کم»؛ فقط یکی دو نشانه‌ی رایج «تا حدودی».
+      «کمی بالا»: بیشتر «کم» و «تا حدودی»؛ کم‌یاب‌ها «اصلا».
+      «بالا»: نشانه‌های رایج «تا حدودی» و «زیاد»؛ کم‌یاب‌ها بیشتر «اصلا» یا «کم».
+      «خیلی بالا»: خیلی از نشانه‌ها «زیاد»، چندتا «بسیار زیاد».
     - >-
       ترس از نشانه‌های اضطراب (گزینه‌های «خیلی کم» تا «خیلی زیاد»):
       «خیلی پایین» و «پایین»: بیشتر «خیلی کم» و «کم».
@@ -99,6 +104,10 @@ prompt:
       «کمی بالا»: بیشتر «اغلب درست»، و گاهی «همیشه درست».
       «بالا» و «خیلی بالا»: بیشتر «همیشه درست» و «اغلب درست».
       جمله‌های مربوط به خدا، تقدیر و مصلحت را با باور دینی خودت بسنج، نه با سطح تاب‌آوری‌ات.
+      «گاهی لازم می‌شود بر اساس حدس و گمان عمل کنی» یعنی وقتی همه‌چیز روشن نیست می‌توانی
+      به شمّ خودت اعتماد کنی و تصمیم بگیری، نه اینکه بی‌فکر و تکانشی هستی. «بیشترین تلاشم را
+      می‌کنم و به نتیجه هم کاری ندارم» یعنی هر نتیجه‌ای بشود تمام تلاشت را می‌کنی. هر دو را
+      مثل بقیه‌ی جمله‌های تاب‌آوری با سطح تاب‌آوری‌ات جواب بده.
     - >-
       بخش آخر («هرگز درست نیست» تا «همیشه درست است»): «هرگز درست نیست» یعنی جمله
       اصلاً درباره‌ی تو صادق نیست. سطح اجتناب تجربه‌ای‌ات را ملاک بگیر:
@@ -118,17 +127,17 @@ population:
   # The researcher's model as a structural model, written in reduced form.
   # Five independent sources: M (mindfulness), A (anxiety sensitivity not
   # shared with mindfulness), R, E, S (what resilience, avoidance and somatic
-  # symptoms add beyond the constructs before them). Standardised paths:
+  # symptoms add beyond the constructs before them). Standardised paths (v2):
   #   r(MF, AS) = -0.30
-  #   RES = 0.45 MF - 0.35 AS            EA = -0.40 MF + 0.50 AS   (residuals r -0.15)
-  #   SOM = -0.35 RES + 0.40 EA - 0.12 MF + 0.15 AS   (mostly mediated)
+  #   RES = 0.45 MF - 0.25 AS            EA = -0.40 MF + 0.40 AS   (residuals r -0.15)
+  #   SOM = -0.28 RES + 0.33 EA - 0.12 MF + 0.08 AS   (mostly mediated)
   # Every dimension keeps 4% unique variance; the seven symptom areas load
   # 0.74-0.82 on SOM. MAAS and AAQ-II are modelled as their items read
   # (inattention = -MF, avoidance = EA), so no item is reverse-keyed.
-  # Offline check (scratchpad, 2026-10-24; band words, 5-7 point items,
-  # item_noise 0.25, 3% careless): observed r between scale totals 0.24-0.59;
-  # in 2000 samples of 60, a/b paths significant 69-93%, direct paths 30-35%,
-  # indirect effects (joint test) 49-70%.
+  # v1 (paths 0.45/-0.35, -0.40/0.50, -0.35/0.40/-0.12/0.15) gave, over 60
+  # Haiku-answered sets, r 0.70-0.76 for every pair with anxiety sensitivity or
+  # the symptoms: the model links them beyond the bands. v2 weakens the paths
+  # out of AS so the observed values land near 0.5.
   latent_model:
     common_factors: [M, A, R, E, S]
     dimensions:
@@ -139,31 +148,31 @@ population:
         loadings: {M: -0.29, A: 0.93}
         label: "ترس از نشانه‌های اضطراب: ترسیدن و نگران شدن از تپش قلب، لرزش، تهوع، تنگی نفس یا از دست دادن تمرکز، و از اینکه دیگران اضطرابش را ببینند"
       resilience:
-        loadings: {M: 0.54, A: -0.33, R: 0.75}
+        loadings: {M: 0.51, A: -0.23, R: 0.80}
         label: "تاب‌آوری: کنار آمدن با تغییر و سختی، امید و هدف داشتن، و زود برگشتن به حال اول بعد از شکست یا فشار"
       experiential_avoidance:
-        loadings: {M: -0.54, A: 0.47, R: -0.10, E: 0.66}
+        loadings: {M: -0.51, A: 0.37, R: -0.11, E: 0.74}
         label: "اجتناب تجربه‌ای: ترس از احساس‌ها، نگرانی‌ها و خاطره‌های ناخوشایند و گیر افتادن در آن‌ها، طوری که جلوی زندگی دلخواهش را می‌گیرند"
       sx_head_neuro:
-        loadings: {M: -0.44, A: 0.34, R: -0.24, E: 0.21, S: 0.41}
+        loadings: {M: -0.35, A: 0.21, R: -0.20, E: 0.19, S: 0.58}
         label: "سردرد، سرگیجه، وزوز گوش، بی‌حالی و منگی"
       sx_gastro:
-        loadings: {M: -0.43, A: 0.33, R: -0.23, E: 0.20, S: 0.40}
+        loadings: {M: -0.34, A: 0.20, R: -0.20, E: 0.18, S: 0.56}
         label: "ناراحتی گوارشی: تهوع، معده‌درد، دل‌پیچه و نفخ"
       sx_fatigue:
-        loadings: {M: -0.47, A: 0.36, R: -0.25, E: 0.22, S: 0.43}
+        loadings: {M: -0.37, A: 0.22, R: -0.21, E: 0.20, S: 0.61}
         label: "خستگی، ضعف جسمی، بی‌انرژی و سرحال نبودن"
       sx_cardio_resp:
-        loadings: {M: -0.45, A: 0.35, R: -0.24, E: 0.21, S: 0.42}
+        loadings: {M: -0.36, A: 0.21, R: -0.21, E: 0.20, S: 0.60}
         label: "نشانه‌های قلبی و تنفسی: درد یا فشار قفسه‌ی سینه، تپش قلب و تنگی نفس"
       sx_musculo:
-        loadings: {M: -0.42, A: 0.33, R: -0.22, E: 0.20, S: 0.39}
+        loadings: {M: -0.34, A: 0.20, R: -0.19, E: 0.18, S: 0.55}
         label: "دردهای عضلانی و اسکلتی: کمر، گردن و مفاصل، گرفتگی و لرزش دست‌وپا"
       sx_autonomic_throat:
-        loadings: {M: -0.43, A: 0.34, R: -0.23, E: 0.20, S: 0.40}
+        loadings: {M: -0.34, A: 0.20, R: -0.20, E: 0.19, S: 0.57}
         label: "عرق کردن، لرز یا گُرگرفتگی، کرختی دست‌وپا، خشکی دهان، و توده یا درد در گلو"
       sx_cognitive:
-        loadings: {M: -0.45, A: 0.35, R: -0.24, E: 0.21, S: 0.42}
+        loadings: {M: -0.36, A: 0.21, R: -0.21, E: 0.20, S: 0.60}
         label: "فراموش‌کاری، کم‌تمرکزی و آشفتگی فکر"
 
   bands:
@@ -403,8 +412,9 @@ answering:
     retry_scope: failed_constructs_only
   careless: {enabled: true, anchor_stickiness: 0.70, drift: [-1, 1], apply_static_answers: true}
   # Same remedy as postwar_mental_health_tehran_fa: one request per construct
-  # otherwise keeps items on one option (alphas 0.95+).
-  item_noise: {p: 0.25}
+  # otherwise keeps items on one option (alphas 0.95+). v1 at 0.25 still gave
+  # ASI 0.96 and mean inter-item r above 0.6 on four scales.
+  item_noise: {p: 0.30}
   reverse_tags: {direct: "[مستقیم]", reverse: "[معکوس]"}
 
 response_style_nudges:
