@@ -13,9 +13,11 @@
 # exempt and discharged men, is being corrected); the absence question is
 # being made required.
 # Target: 370 valid submissions. The researcher accepted the proposed age,
-# education, employment, marital and income distributions and the twelve
-# inferred components; absence duration is the risk model's outcome (see
-# absence_drive). Pacing still to come. No personas until the user says so.
+# education, employment, marital and income distributions; the twelve
+# components match the researcher's own table (three main scales). Analysis
+# plan: EFA and CFA of the instrument first, then correlation and linear
+# regression predicting absence months (see latent_model, absence_drive).
+# Pacing still to come. No personas until the user says so.
 #
 # Instrument, as read off the extracted schema (74 questions):
 #    7 demographics (age and absence months are digits-only text fields; the
@@ -68,56 +70,79 @@ prompt:
     - >-
       دلیل‌های آدم‌ها یکدست نیستند. هر گویه را جداگانه بسنج و همه‌ی گویه‌های یک بخش را با
       یک گزینه جواب نده؛ معمولاً در هر بخش دو یا سه گزینه‌ی مختلف انتخاب می‌کنی.
+    # 2026-10-24: bands -> options. Absentees lean towards agreeing with reasons
+    # against service, so «متوسط» sits between «تا حدودی» and «موافقم».
+    - >-
+      سطح‌هایی که برایت نوشته شده نسبت به غایبان دیگر ارومیه است، نه نسبت به وسط فهرست
+      گزینه‌ها. برای انتخاب گزینه این راهنما را به کار ببر:
+      «خیلی پایین» و «پایین»: بیشتر «مخالفم» یا «خیلی مخالفم»، و گاهی «تا حدودی».
+      «کمی پایین»: بیشتر «تا حدودی» و «مخالفم».
+      «متوسط»: بیشتر «تا حدودی» و «موافقم».
+      «کمی بالا»: بیشتر «موافقم»، و گاهی «تا حدودی» یا «خیلی موافقم».
+      «بالا» و «خیلی بالا»: بیشتر «موافقم» و «خیلی موافقم».
 
 # -----------------------------------------------------------------------------
 population:
   seed: null
 
-  # G = general rejection of military service; ECO = economic pressure;
-  # THR = the garrison and the army as a threat; SOC = the social circle that
-  # normalises absence; INS = distrust of the conscription system and its law.
-  # Mostly G 0.35-0.55 plus a group factor 0.40-0.65, so components in one
-  # group correlate ~0.40-0.50 and across groups ~0.15-0.30. The
-  # organisational climate leans on THR only 0.30, to keep it apart from the
-  # three key components it shares that factor with.
+  # Mirrors the researcher's questionnaire (table sent 2026-10-24): twelve
+  # subscales under three main scales — structural (STR), psycho-social (PSY)
+  # and legal (LEG) — plus G, a general rejection of military service. The
+  # planned EFA/CFA tests exactly this, so subscales in one main scale
+  # correlate ~0.35-0.55 and across main scales ~0.12-0.20, with no
+  # cross-loadings. `mean` (SDs): the researcher wants means that differ, but
+  # modestly; the economy, exemption injustice, paperwork and facilities a
+  # little higher, peers and family a little lower.
   latent_model:
-    common_factors: [G, ECO, THR, SOC, INS]
+    common_factors: [G, STR, PSY, LEG]
     dimensions:
-      economic_reasons:
-        loadings: {G: 0.45, ECO: 0.60}
-        label: "دلیل‌های اقتصادی: حقوق کم سربازی، از دست دادن کار و درآمد، دوری از بازار کار و فشار مالی خانواده"
       garrison_facilities:
-        loadings: {G: 0.45, THR: 0.45, ECO: 0.15}
+        loadings: {G: 0.40, STR: 0.65}
+        mean: 0.25
         label: "امکانات رفاهی و شرایط زندگی در پادگان: غذا، آب، خوابگاه و بهداشت"
+      economic_reasons:
+        loadings: {G: 0.40, STR: 0.55}
+        mean: 0.35
+        label: "دلیل‌های اقتصادی: حقوق کم سربازی، از دست دادن کار و درآمد، دوری از بازار کار و فشار مالی خانواده"
       organizational_climate:
-        loadings: {G: 0.45, THR: 0.30}
+        loadings: {G: 0.45, STR: 0.55}
+        mean: 0.15
         label: "فضای سازمانی و انضباطی پادگان: سخت‌گیری، رفتار تحقیرآمیز، بی‌احترامی و اجباری بودن خدمت"
+      peer_influence:
+        loadings: {G: 0.35, PSY: 0.55}
+        mean: -0.20
+        label: "اثر دوستان و همسالان: غیبت دوستان، فشار و همنوایی با آن‌ها، و عادی بودن غیبت در جمعشان"
       fear_of_military:
-        loadings: {G: 0.40, THR: 0.65}
+        loadings: {G: 0.40, PSY: 0.65}
+        mean: 0.10
         label: "ترس و اضطراب از محیط نظامی و آسیب روحی سربازی"
       war_and_security:
-        loadings: {G: 0.40, THR: 0.55}
+        loadings: {G: 0.40, PSY: 0.55}
+        mean: 0.15
         label: "نگرانی از جنگ، تنش‌های امنیتی و درگیری‌های نظامی احتمالی"
-      peer_influence:
-        loadings: {G: 0.35, SOC: 0.65}
-        label: "اثر دوستان و همسالان: غیبت دوستان، فشار و همنوایی با آن‌ها، و عادی بودن غیبت در جمعشان"
       family_role:
-        loadings: {G: 0.35, SOC: 0.55, ECO: 0.15}
+        loadings: {G: 0.35, PSY: 0.50}
+        mean: -0.10
         label: "نقش خانواده: نظر خانواده درباره‌ی سربازی و مخالفت نکردن یا حمایتشان از غیبت"
       social_image:
-        loadings: {G: 0.55, SOC: 0.40}
+        loadings: {G: 0.45, PSY: 0.55}
+        mean: 0.05
         label: "نگاه منفی جامعه به سربازی: کم‌ارزش، اتلاف وقت و بی‌اعتبار دانستن این دوره"
       exemption_injustice:
-        loadings: {G: 0.45, INS: 0.60}
+        loadings: {G: 0.45, LEG: 0.60}
+        mean: 0.30
         label: "احساس بی‌عدالتی در معافیت‌ها و سهمیه‌ها و بی‌اعتمادی به نظام وظیفه"
       punishment_severity:
-        loadings: {G: 0.40, INS: 0.50, THR: 0.20}
+        loadings: {G: 0.40, LEG: 0.55}
+        mean: 0.10
         label: "سنگینی مجازات‌های غیبت و ترس از بازداشت که بازگشت را سخت‌تر می‌کند"
       legal_information:
-        loadings: {G: 0.30, INS: 0.55}
+        loadings: {G: 0.35, LEG: 0.55}
+        mean: 0.05
         label: "ناآگاهی و ابهام درباره‌ی قوانین غیبت، عفوها و پیامدهای قانونی آن"
       administrative_burden:
-        loadings: {G: 0.35, INS: 0.55}
+        loadings: {G: 0.40, LEG: 0.55}
+        mean: 0.25
         label: "سختی، پیچیدگی و کاغذبازی کارهای اداری نظام وظیفه"
 
   bands:
@@ -138,15 +163,16 @@ population:
     # fear of the army, of war and the negative social image (psycho-social),
     # injustice and the severity of penalties (legal). This standardised
     # weighted sum drives both age and the share of liable months spent absent.
-    # Weight 1 for the seven (1.3 for the economy, which shares no factor with
-    # the others; 1.25 for the social image), 0.25 for the rest; 5.12 is its SD
-    # under the latent model. Offline check, 20k draws with component scores at
-    # reliability 0.8: r with absence months 0.27-0.31 for the seven, 0.18-0.22
-    # for the rest; in samples of 370 the seven are always significant
-    # (bivariate) and the rest 95-98% of the time.
+    # Weights ~1 for the seven, 0.05-0.1 for the rest: those still relate
+    # through their main scales, and the researcher wants the gap modest. The
+    # means are subtracted (1.433) and 4.55 is the SD under the latent model.
+    # Offline check, 20k draws with component scores at reliability 0.8: r with
+    # absence months 0.28-0.30 for the seven, 0.20-0.24 for the rest; in 200
+    # samples of 370 every one is significant (bivariate) 98-100% of the time;
+    # in one regression on all twelve, the seven 48-71%, the rest 6-9%.
     - name: absence_drive
       dist: derived
-      expr: "(z.garrison_facilities + 1.3 * z.economic_reasons + z.fear_of_military + z.war_and_security + 1.25 * z.social_image + z.exemption_injustice + z.punishment_severity + 0.25 * (z.organizational_climate + z.peer_influence + z.family_role + z.legal_information + z.administrative_burden)) / 5.12"
+      expr: "(1.2 * z.garrison_facilities + 1.1 * z.economic_reasons + z.fear_of_military + z.war_and_security + 0.9 * z.social_image + 1.05 * z.exemption_injustice + 1.15 * z.punishment_severity + 0.05 * z.organizational_climate + 0.05 * z.peer_influence + 0.05 * z.family_role + 0.1 * z.legal_information + 0.1 * z.administrative_burden - 1.433) / 4.55"
       persist: false
 
     # Mostly 18-30 (~84%), a tail to 45. Men with weaker reasons settle their
