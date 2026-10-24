@@ -1,308 +1,393 @@
 # =============================================================================
-# PersonaBot survey template — `personabot new-survey <id>` copies this folder.
+# Client: Reza Heydarloo — «غیبت از سربازی»
+# («تحلیل چند سطحی عوامل ساختاری، روانی-اجتماعی و حقوقی موثر بر پدیده غیبت از
+#   خدمت سربازی: طراحی مدل پیش بینی ریسک غیبت بر پایه داده های ترکیبی»)
+# Live form: https://survey.porsline.ir/s/vWqsTndw (Porsline classic, one
+# question per page, 75 pages incl. the consent page; no skip logic).
 #
-# This file — plus, only if you need them, template overrides in ./prompts/ —
-# is ALL you change to run a new questionnaire. No Python, no repo copy, and
-# nothing in .env except, once, your API keys.
+# Client brief (2026-10-24): every respondent is a man who has not served and is
+# absent (غایب); urban and rural; mostly 18-30; education mostly diploma,
+# associate and bachelor, diploma above all; employment mostly unemployed or
+# part-time; spread over the cities of West Azarbaijan province.
+# DRAFT: distributions below are proposals awaiting the researcher's answers
+# (open questions sent 2026-10-24). No personas until the user says so.
 #
-# Workflow for a new survey (README.md, section 7; every key: section 9):
-#   1. make new-survey NAME=<id>            # copies this folder
-#   2. set form.provider and form.url below
-#   3. make schema   SURVEY=<id>             # writes ./form_schema.json
-#   4. make inspect  SURVEY=<id> ARGS="--full --ids"
-#   5. edit population / scales / constructs / static_answers / prompt
-#   6. make validate SURVEY=<id>             # must report full coverage
-#   7. make run-all  SURVEY=<id> PHASES=2,3 NUM_PERSONAS=3   # smoke test
-#   8. make analyze  SURVEY=<id>             # read it before submitting
-#
-# Everything below is generic: two constructs, a two-factor model, a neutral
-# population. For complete worked examples, read any folder under surveys/.
+# Instrument, as read off the extracted schema (74 questions):
+#    7 demographics (age and absence months are digits-only text fields; the
+#      absence field is the only optional question)        -> static_answers
+#   67 five-point agreement items, «خیلی موافقم» FIRST (high_first). Twelve
+#      components inferred from the item wording; the items of each block
+#      rotate through its components (21-37: peers / fear / war, and so on).
 # =============================================================================
 version: 2
 id: conscription_absence_west_azarbaijan_fa
-locale: fa                        # picks prompts/base/fa unless prompt.base says otherwise
-title: "عنوان پرسش‌نامه"
+locale: fa
+title: "غیبت از سربازی"
 
-# -----------------------------------------------------------------------------
-# 0. FORM — where the questionnaire lives. Survey data, not deployment data:
-#    this URL wins over BASE_FORM_URL in .env.
-# -----------------------------------------------------------------------------
 form:
-  provider: porsline              # porsline | porsline_v2 | porsa | google_forms | avalform | digisurvey
-  url: null                       # https://survey.porsline.ir/s/XXXXXXXX
-  # Porsline shows one question per page: this must exceed the QUESTION count.
+  provider: porsline
+  url: https://survey.porsline.ir/s/vWqsTndw
+  # One question per page: above the question count (74 + consent page).
   max_pages: 400
-  # Optional human pacing for phase 4 (README.md, `form`):
-  # pacing:
-  #   duration_minutes: [10, 13]     # each submission takes this long
-  #   start_gap_seconds: [60, 120]   # sessions open this far apart
+  # The consent page promises 8-10 minutes. Proposal, not yet confirmed.
+  pacing:
+    duration_minutes: [8, 12]
+    start_gap_seconds: [60, 180]
 
-# -----------------------------------------------------------------------------
-# PROMPT — the survey-specific wording the base prompt pack reads. Most forms
-# need nothing more than this block; override templates in ./prompts/ only when
-# it is not enough (README.md, section 10 "Prompts").
-# -----------------------------------------------------------------------------
 prompt:
-  # Completes «… در نقش ___ پاسخ می‌دهی».
-  role: "یک فرد مشخص"
-  # Who the population is and what the study is about, for the persona writer.
+  role: "یک مرد مشمول ساکن استان آذربایجان غربی که به خدمت سربازی نرفته و غایب است"
   study_context: >-
-    پاسخ‌دهندگان این مطالعه بزرگسالان ایرانی هستند. پرسش‌نامه درباره‌ی …
-    است. این‌ها را به شکل تجربه‌ی زیسته‌ی روزمره بنویس.
-  # `details` sections the persona writer must produce (2-3 sentences each).
-  # Omit to use the base pack's generic four.
+    پاسخ‌دهندگان این مطالعه مردانی از شهرها و روستاهای استان آذربایجان غربی هستند که
+    به سن مشمولیت رسیده‌اند، به خدمت سربازی نرفته‌اند و الان غایب‌اند. بیشترشان جوان‌اند،
+    دیپلم یا مدرک دانشگاهی پایه دارند و بیکارند یا کار پاره‌وقت و غیررسمی دارند.
+    پرسش‌نامه می‌پرسد چه چیزهایی تمایل به رفتن به سربازی را کم کرده یا غیبت را ادامه داده
+    است: شرایط اقتصادی و کار، امکانات و فضای پادگان، ترس و نگرانی، جنگ و ناامنی، دوستان و
+    همسالان، خانواده، نگاه جامعه، معافیت‌ها و عدالت، مجازات‌ها، آگاهی از قوانین و کارهای
+    اداری نظام وظیفه. این‌ها را به شکل تجربه‌ی زیسته‌ی روزمره‌ی یک جوان غایب در همان
+    شهر یا روستا بنویس.
   persona_sections:
-    daily_life: "زندگی روزمره: خانه، کار یا تحصیل، و آدم‌های دور و برش."
-    inner_world: "حال‌وهوای درونی‌اش و اینکه صفت‌های بالا در زندگی‌اش چطور دیده می‌شوند."
-  # Extra fidelity rules for the persona writer (bullets).
-  persona_rules: []
-  # Extra answering rules, appended after the base pack's ten.
-  answer_rules: []
-  # Framing the form shows before a scenario's text (between-subjects designs).
-  scenario_preamble: ""
+    daily_life: "زندگی روزمره: کجا و با چه کسانی زندگی می‌کند، کار یا بیکاری‌اش، درآمدش، و دغدغه‌های معمولش."
+    absence_story: "از کی و چرا غایب شده، و غیبت چه محدودیت‌هایی در زندگی‌اش ساخته (کار رسمی، گواهینامه، گذرنامه، وام، ازدواج)."
+    people_around: "دوستان و همسالانش درباره‌ی سربازی چه می‌کنند و چه می‌گویند، و خانواده‌اش چه نظری دارد."
+    views_on_service: "تصویرش از پادگان و سربازی، نگرانی‌هایش، و نظرش درباره‌ی معافیت‌ها، مجازات‌ها و کارهای اداری نظام وظیفه."
+  persona_rules:
+    - "او مرد است و به خدمت نرفته؛ مدت غیبتش دقیقاً همان absence_months ماه است. سن، تحصیلات، اشتغال و درآمد را همان‌طور که در مشخصات آمده بیاور."
+    - "غایب نمی‌تواند کار دولتی یا کار رسمی بیمه‌دار بگیرد و گواهینامه و گذرنامه هم نمی‌گیرد؛ کارش را با همین واقعیت بنویس (کار خانوادگی، روزمزد، فصلی، مغازه یا کارگاه، کشاورزی و دامداری در روستا)."
+    - "اگر residence_type «روستایی» است در یکی از روستاهای شهرستان county زندگی می‌کند؛ اگر «شهری» است در خود شهر."
+    - "زبان مادری و فضای فرهنگی‌اش با ethnicity بخواند (ترکی آذربایجانی یا کردی)، ولی پاسخ‌ها و متن فارسی است."
+    - "شدت هر دلیل را هم‌اندازه‌ی سطح‌های داده‌شده بنویس؛ کسی که سطح یک عامل برایش پایین است، آن عامل را دلیل غیبتش نمی‌داند."
+  answer_rules:
+    - "گزینه‌ها از «خیلی موافقم» شروع می‌شوند و به «خیلی مخالفم» می‌رسند؛ «تا حدودی» وسط است."
+    - "هر گویه درباره‌ی نظر و تجربه‌ی خود توست، نه پاسخی که درست یا پسندیده به نظر برسد."
+    - >-
+      دلیل‌های آدم‌ها یکدست نیستند. هر گویه را جداگانه بسنج و همه‌ی گویه‌های یک بخش را با
+      یک گزینه جواب نده؛ معمولاً در هر بخش دو یا سه گزینه‌ی مختلف انتخاب می‌کنی.
 
-# -----------------------------------------------------------------------------
-# 1. POPULATION — who your synthetic respondents are.
 # -----------------------------------------------------------------------------
 population:
-  seed: null                      # set an integer to make a run reproducible
+  seed: null
 
-  # A factor model. Latent traits are drawn as
-  #     theta = L·f + u·e ,  f ~ N(0, I) ,  u = sqrt(1 - sum(L^2))
-  # so every trait has unit variance and the implied covariance is valid by
-  # construction. CONSTRAINT: squared loadings must sum to < 1 per dimension.
-  # `validate-config` prints the implied correlation matrix — read it, it is the
-  # cheapest sanity check you have on the psychometrics.
+  # G = general rejection of military service; ECO = economic pressure;
+  # THR = the garrison and the army as a threat; SOC = the social circle that
+  # normalises absence; INS = distrust of the conscription system and its law.
+  # Each component: G 0.45 + its group factor 0.55 (ΣL² = 0.51), so components
+  # in one group correlate ~0.50 and across groups ~0.20.
+  # PROPOSAL — waiting for the researcher's component list and expectations.
   latent_model:
-    common_factors: [G, S]        # any number of factors, any names
+    common_factors: [G, ECO, THR, SOC, INS]
     dimensions:
-      trait_one:
-        loadings: {G: 0.70, S: -0.20}
-        label: "Trait one (describe it as the respondent would experience it)"
-      trait_two:
-        loadings: {G: 0.55, S: 0.40}
-        label: "Trait two"
+      economic_reasons:
+        loadings: {G: 0.45, ECO: 0.60}
+        label: "دلیل‌های اقتصادی: حقوق کم سربازی، از دست دادن کار و درآمد، دوری از بازار کار و فشار مالی خانواده"
+      garrison_facilities:
+        loadings: {G: 0.45, THR: 0.45, ECO: 0.15}
+        label: "امکانات رفاهی و شرایط زندگی در پادگان: غذا، آب، خوابگاه و بهداشت"
+      organizational_climate:
+        loadings: {G: 0.50, THR: 0.50}
+        label: "فضای سازمانی و انضباطی پادگان: سخت‌گیری، رفتار تحقیرآمیز، بی‌احترامی و اجباری بودن خدمت"
+      fear_of_military:
+        loadings: {G: 0.40, THR: 0.65}
+        label: "ترس و اضطراب از محیط نظامی و آسیب روحی سربازی"
+      war_and_security:
+        loadings: {G: 0.40, THR: 0.55}
+        label: "نگرانی از جنگ، تنش‌های امنیتی و درگیری‌های نظامی احتمالی"
+      peer_influence:
+        loadings: {G: 0.35, SOC: 0.65}
+        label: "اثر دوستان و همسالان: غیبت دوستان، فشار و همنوایی با آن‌ها، و عادی بودن غیبت در جمعشان"
+      family_role:
+        loadings: {G: 0.35, SOC: 0.55, ECO: 0.15}
+        label: "نقش خانواده: نظر خانواده درباره‌ی سربازی و مخالفت نکردن یا حمایتشان از غیبت"
+      social_image:
+        loadings: {G: 0.55, SOC: 0.40}
+        label: "نگاه منفی جامعه به سربازی: کم‌ارزش، اتلاف وقت و بی‌اعتبار دانستن این دوره"
+      exemption_injustice:
+        loadings: {G: 0.45, INS: 0.60}
+        label: "احساس بی‌عدالتی در معافیت‌ها و سهمیه‌ها و بی‌اعتمادی به نظام وظیفه"
+      punishment_severity:
+        loadings: {G: 0.40, INS: 0.50, THR: 0.20}
+        label: "سنگینی مجازات‌های غیبت و ترس از بازداشت که بازگشت را سخت‌تر می‌کند"
+      legal_information:
+        loadings: {G: 0.30, INS: 0.55}
+        label: "ناآگاهی و ابهام درباره‌ی قوانین غیبت، عفوها و پیامدهای قانونی آن"
+      administrative_burden:
+        loadings: {G: 0.35, INS: 0.55}
+        label: "سختی، پیچیدگی و کاغذبازی کارهای اداری نظام وظیفه"
 
-  # z-scores become words. Only words ever reach the model — handing it numbers
-  # invites it to reverse-engineer a target instead of answering in character.
   bands:
     cuts:   [-1.5, -0.9, -0.35, 0.35, 0.9, 1.5]
-    labels: ["خیلی پایین", "پایین", "کمی پایین", "متوسط",
-             "کمی بالا", "بالا", "خیلی بالا"]
+    labels: ["خیلی پایین", "پایین", "کمی پایین", "متوسط", "کمی بالا", "بالا", "خیلی بالا"]
 
-  # Method variance: without it, answers become a deterministic function of the
-  # trait, which is the main reason naive LLM survey data shows inflated alpha.
   response_style:
-    acquiescence:     {dist: normal, mu: 0.0, sigma: 0.40}
+    acquiescence:     {dist: normal, mu: 0.0, sigma: 0.35}
     extreme_response: {dist: normal, mu: 0.0, sigma: 0.40}
-    careless:         {dist: bernoulli, p: 0.04}
+    careless:         {dist: bernoulli, p: 0.03}
 
-  # Drawn in declaration order. A variable may reference any earlier variable by
-  # name, and any trait z-score as `z.<dimension>`.
-  #
-  # Available distributions:
-  #   constant     value
-  #   uniform_int  low, high
-  #   categorical  choices: [[label, weight], ...]        (weights normalized)
-  #   normal       mu, sigma, [round: int], [clip: [lo, hi]],
-  #                [on_out_of_range: resample|clip]
-  #   derived      expr
-  #   bernoulli    p, [labels: {"true": ..., "false": ...}]
-  #   conditional  cases: [{when: expr, <dist>}, ..., {default: true, <dist>}]
-  #
-  # Expressions are sandboxed: arithmetic, comparisons, and
-  # min max abs round int float clamp sigmoid exp log sqrt floor ceil
-  # randint uniform gauss. No imports, no attribute access, no eval.
   demographics:
-    - name: age
-      dist: uniform_int
-      low: 18
-      high: 75
+    - {name: gender, dist: constant, value: "مرد"}
 
-    - name: gender
+    # Mostly 18-30 (~84%), a tail to 45. PROPOSAL.
+    - name: age_band
       dist: categorical
-      choices: [["female", 0.5], ["male", 0.5]]
-
-    - name: education_level
-      dist: categorical
-      choices: [["secondary", 0.4], ["undergraduate", 0.4], ["postgraduate", 0.2]]
-
-    # An intermediate value: used by later expressions, kept out of the record.
-    - name: years_of_experience_raw
-      dist: normal
-      mu: 12
-      sigma: 6
-      round: int
-      clip: [0, "max(0, age - 18)"]     # bounds may be expressions
-      on_out_of_range: resample          # `clip` piles mass onto the boundary
+      choices: [["18-21", 0.30], ["22-25", 0.31], ["26-30", 0.23], ["31-35", 0.10], ["36-45", 0.06]]
       persist: false
+    - name: age
+      dist: conditional
+      cases:
+        - {when: "age_band == '18-21'", dist: uniform_int, low: 18, high: 21}
+        - {when: "age_band == '22-25'", dist: uniform_int, low: 22, high: 25}
+        - {when: "age_band == '26-30'", dist: uniform_int, low: 26, high: 30}
+        - {when: "age_band == '31-35'", dist: uniform_int, low: 31, high: 35}
+        - {default: true, dist: uniform_int, low: 36, high: 45}
 
-    - {name: years_of_experience, dist: derived, expr: "max(0, years_of_experience_raw)"}
+    # Option strings verbatim from the form. A degree takes its usual years
+    # after the diploma at 18; no doctorate (doctoral students are deferred).
+    # PROPOSAL: overall ~12% زیردیپلم, ~45% دیپلم, ~19% کاردانی, ~21% کارشناسی, ~3% ارشد.
+    - name: education
+      dist: conditional
+      cases:
+        - when: "age <= 19"
+          dist: categorical
+          choices: [["زیردیپلم", 0.22], ["دیپلم", 0.78]]
+        - when: "age <= 21"
+          dist: categorical
+          choices: [["زیردیپلم", 0.12], ["دیپلم", 0.60], ["کاردانی", 0.28]]
+        - when: "age <= 24"
+          dist: categorical
+          choices: [["زیردیپلم", 0.10], ["دیپلم", 0.40], ["کاردانی", 0.20], ["کارشناسی", 0.30]]
+        - default: true
+          dist: categorical
+          choices: [["زیردیپلم", 0.12], ["دیپلم", 0.36], ["کاردانی", 0.16], ["کارشناسی", 0.30], ["کارشناسی ارشد", 0.06]]
 
-    # Trait-informed. `z.<dimension>` is the sampled z-score.
-    - name: reports_difficulty
-      dist: bernoulli
-      p: "clamp(0.15 + 0.20 * sigmoid(-z.trait_one), 0.05, 0.60)"
-      labels: {"true": "yes", "false": "no"}
+    - name: marital_status
+      dist: conditional
+      cases:
+        - when: "age < 23"
+          dist: categorical
+          choices: [["مجرد", 0.93], ["متأهل", 0.07]]
+        - when: "age < 28"
+          dist: categorical
+          choices: [["مجرد", 0.80], ["متأهل", 0.19], ["سایر (مطلقه، همسر فوت شده و...)", 0.01]]
+        - when: "age < 33"
+          dist: categorical
+          choices: [["مجرد", 0.60], ["متأهل", 0.37], ["سایر (مطلقه، همسر فوت شده و...)", 0.03]]
+        - default: true
+          dist: categorical
+          choices: [["مجرد", 0.42], ["متأهل", 0.53], ["سایر (مطلقه، همسر فوت شده و...)", 0.05]]
 
-  # Facts the model must NOT invent. Bind these to questions in `static_answers`
-  # so arithmetic stays deterministic instead of being left to the LLM.
-  derived_fields:
-    - {name: household_size, dist: uniform_int, low: 1, high: 6}
+    # PROPOSAL: overall ~40% unemployed, ~36% part-time, ~15% full-time, ~9% other.
+    - name: employment
+      dist: conditional
+      cases:
+        - when: "age < 22"
+          dist: categorical
+          choices: [["بیکار", 0.46], ["شاغل/پاره وقت", 0.34], ["شاغل/تمام وقت", 0.09], ["سایر", 0.11]]
+        - default: true
+          dist: categorical
+          choices: [["بیکار", 0.37], ["شاغل/پاره وقت", 0.37], ["شاغل/تمام وقت", 0.18], ["سایر", 0.08]]
+
+    # Counties of West Azarbaijan, weighted roughly by population (2016 census,
+    # rounded). PROPOSAL — the form itself names only Urmia (question 6).
+    - name: county
+      dist: categorical
+      choices:
+        - ["ارومیه", 0.32]
+        - ["خوی", 0.105]
+        - ["میاندوآب", 0.085]
+        - ["بوکان", 0.078]
+        - ["مهاباد", 0.072]
+        - ["سلماس", 0.06]
+        - ["پیرانشهر", 0.043]
+        - ["نقده", 0.039]
+        - ["سردشت", 0.036]
+        - ["ماکو", 0.028]
+        - ["شاهین‌دژ", 0.028]
+        - ["تکاب", 0.024]
+        - ["اشنویه", 0.022]
+        - ["شوط", 0.018]
+        - ["چایپاره", 0.014]
+        - ["چالدران", 0.014]
+        - ["پلدشت", 0.014]
+
+    # Form question 6 has exactly these two options. PROPOSAL: 60 / 40.
+    - name: residence_type
+      dist: categorical
+      choices: [["شهری", 0.60], ["روستایی", 0.40]]
+
+    # Not asked by the form; it shapes the persona's language and setting.
+    - name: ethnicity
+      dist: conditional
+      cases:
+        - when: "county == 'مهاباد' or county == 'بوکان' or county == 'سردشت' or county == 'پیرانشهر' or county == 'اشنویه'"
+          dist: categorical
+          choices: [["کرد", 0.95], ["ترک", 0.05]]
+        - when: "county == 'نقده' or county == 'چالدران'"
+          dist: categorical
+          choices: [["کرد", 0.55], ["ترک", 0.45]]
+        - when: "county == 'سلماس' or county == 'شاهین‌دژ' or county == 'تکاب' or county == 'پلدشت' or county == 'میاندوآب' or county == 'ماکو' or county == 'شوط'"
+          dist: categorical
+          choices: [["ترک", 0.65], ["کرد", 0.35]]
+        - when: "county == 'ارومیه'"
+          dist: categorical
+          choices: [["ترک", 0.77], ["کرد", 0.23]]
+        - default: true
+          dist: categorical
+          choices: [["ترک", 0.92], ["کرد", 0.08]]
+
+    - name: work_detail
+      dist: conditional
+      cases:
+        - {when: "employment == 'بیکار'", dist: constant, value: "بیکار"}
+        - when: "employment == 'سایر'"
+          dist: categorical
+          choices: [["کمک بدون مزد در کار خانوادگی", 0.45], ["کار فصلی گاه‌به‌گاه", 0.35], ["آموزش فنی و حرفه‌ای یا آماده شدن برای کنکور", 0.20]]
+        - when: "residence_type == 'روستایی'"
+          dist: categorical
+          choices: [["کشاورزی روی زمین خانوادگی", 0.30], ["دامداری", 0.15], ["کارگر ساختمانی روزمزد", 0.20], ["کارگر باغ یا کار فصلی", 0.15], ["کارگر کارگاه یا مغازه در شهر نزدیک", 0.12], ["کولبری یا بار مرزی", 0.08]]
+        - default: true
+          dist: categorical
+          choices: [["فروشنده در مغازه", 0.20], ["کارگر ساختمانی روزمزد", 0.15], ["کارگر کارگاه تولیدی", 0.12], ["کار در مغازه یا کارگاه پدر", 0.12], ["پیک", 0.10], ["کار در کافه یا رستوران", 0.08], ["تعمیرکار یا شاگرد مکانیک", 0.08], ["کار آزاد اینترنتی یا فروش آنلاین", 0.07], ["نقاشی ساختمان یا کاشی‌کاری", 0.08]]
+
+    # Toman per month. PROPOSAL; «تمایلی به پاسخ ندارم» ~6%.
+    - name: income
+      dist: conditional
+      cases:
+        - when: "employment == 'بیکار'"
+          dist: categorical
+          choices: [["کمتر از ۱۰ میلیون", 0.86], ["۱۰ تا ۲۰ میلیون", 0.05], ["تمایلی به پاسخ ندارم", 0.09]]
+        - when: "employment == 'سایر'"
+          dist: categorical
+          choices: [["کمتر از ۱۰ میلیون", 0.68], ["۱۰ تا ۲۰ میلیون", 0.22], ["۲۰ تا ۳۰ میلیون", 0.03], ["تمایلی به پاسخ ندارم", 0.07]]
+        - when: "employment == 'شاغل/پاره وقت'"
+          dist: categorical
+          choices: [["کمتر از ۱۰ میلیون", 0.47], ["۱۰ تا ۲۰ میلیون", 0.38], ["۲۰ تا ۳۰ میلیون", 0.08], ["بیش از ۳۰ میلیون", 0.02], ["تمایلی به پاسخ ندارم", 0.05]]
+        - default: true
+          dist: categorical
+          choices: [["کمتر از ۱۰ میلیون", 0.12], ["۱۰ تا ۲۰ میلیون", 0.45], ["۲۰ تا ۳۰ میلیون", 0.28], ["بیش از ۳۰ میلیون", 0.10], ["تمایلی به پاسخ ندارم", 0.05]]
+
+    # Absence starts when liability starts: 18 below a degree, then the usual
+    # graduation age. Months since then, of which he has been absent a share;
+    # a little more for those whose friends and family normalise absence or
+    # who fear the penalties. PROPOSAL — waiting on whether absence duration is
+    # the outcome of the risk model.
+    - name: liable_months
+      dist: derived
+      expr: "max(1, (age - (20 if education == 'کاردانی' else 22 if education == 'کارشناسی' else 24 if education == 'کارشناسی ارشد' else 18)) * 12 + randint(1, 11))"
+      persist: false
+    - name: absence_raw
+      dist: derived
+      expr: "max(1, round(liable_months * clamp(uniform(0.35, 1.0) + 0.06 * (z.peer_influence + z.family_role + z.punishment_severity) / 3, 0.15, 1.0)))"
+      persist: false
+    # People round long durations: half of those over two years to whole
+    # years, a third of those over six months to half-years — never past the
+    # months since liability began.
+    - name: absence_months
+      dist: conditional
+      cases:
+        - when: "absence_raw > 24 and uniform(0, 1) < 0.5"
+          dist: derived
+          expr: "int(round(absence_raw / 12)) * 12 if int(round(absence_raw / 12)) * 12 <= liable_months else int(absence_raw / 12) * 12"
+        - when: "absence_raw > 6 and uniform(0, 1) < 0.33"
+          dist: derived
+          expr: "int(round(absence_raw / 6)) * 6 if int(round(absence_raw / 6)) * 6 <= liable_months else int(absence_raw / 6) * 6"
+        - {default: true, dist: derived, expr: "absence_raw"}
 
 # -----------------------------------------------------------------------------
-# 2. SCHEMA INTERPRETATION — how questions map onto the model.
-# -----------------------------------------------------------------------------
-# MATCHER DSL (used by scales, constructs, static_answers, skip, reverse_when):
-#
-#   leaves      question_id, question_id_in, type, text_matches (regex),
-#               text_contains_any, text_contains_all, options_equal,
-#               options_include_any, options_include_all, options_regex,
-#               option_count ({min, max}), scale, always, never
-#   combinators all, any, not
-#
-# Text is normalized on both sides before comparison, so a spec written with one
-# Unicode variant still matches a schema extracted with another.
-
-# A scale is a RESPONSE FORMAT plus the direction its options run in.
-# `coding` drives ordinal scoring:
-#   low_first  -> index 0 is the low end  (score = index + 1)
-#   high_first -> index 0 is the high end (score = K - index)
-# Declare this per scale: two scales in one instrument can share option strings
-# with opposite meanings. A form that lists options out of order («هرگز» last)
-# takes `order: [low, …, high]` instead, which overrides `coding`.
 scales:
   - name: agreement5
-    match:
-      options_equal: ["کاملاً مخالفم", "مخالفم", "نظری ندارم",
-                      "موافقم", "کاملاً موافقم"]
-    coding: low_first
+    match: {options_equal: ["خیلی موافقم", "موافقم", "تا حدودی", "مخالفم", "خیلی مخالفم"]}
+    coding: high_first
 
-  - name: frequency5
-    match:
-      options_equal: ["هرگز", "به ندرت", "گاهی", "اغلب", "همیشه"]
-    coding: low_first
-
-# Constructs are evaluated IN ORDER, first match wins — so list narrower rules
-# first. That ordering is also how you split one scale into two poles.
-#
-# There is deliberately NO catch-all rule. A question matching nothing is a
-# coverage ERROR, not a silent fallback. That check is the single most valuable
-# guard in this file: without it, a stale rule collapses the whole instrument
-# into one bucket and the pipeline still reports success.
+# Components inferred from the wording, in form order. To be confirmed against
+# the researcher's own item table. No item is reverse-keyed: every one states
+# a reason against service (18: better facilities would raise willingness —
+# agreeing still means facilities matter).
 constructs:
-  - key: construct_one
-    label: "Construct one"
-    traits: [trait_one]
-    match: {scale: agreement5}
-    # Items whose high end means a LOW level of the trait — negatively worded
-    # items, complaints, symptoms. Tagged for the model, and used by the
-    # analysis harness as the single source of truth for reverse keying.
-    # Uncomment and list the ids once you know which items are reversed.
-    # An empty list is rejected, because it is nearly always a typo; use
-    # `{never: true}` if you want to state explicitly that none are reversed.
-    #
-    # reverse_when:
-    #   question_id_in: ["12345", "12346"]
+  - key: economic
+    label: "عوامل اقتصادی"
+    traits: [economic_reasons]
+    match: {question_id_in: ["56223871", "56224018", "56224254", "56224276", "56224302", "56224306"]}
+  - key: facilities
+    label: "امکانات رفاهی پادگان"
+    traits: [garrison_facilities]
+    match: {question_id_in: ["56223767", "56223991", "56224249", "56224278"]}
+  - key: organizational
+    label: "فضای سازمانی و انضباطی"
+    traits: [organizational_climate]
+    match: {question_id_in: ["56223968", "56224203", "56224256"]}
+  - key: peers
+    label: "همسالان و دوستان"
+    traits: [peer_influence]
+    match: {question_id_in: ["56224309", "56224343", "56224383", "56224408", "56224470", "56224484", "56224499"]}
+  - key: fear
+    label: "ترس و اضطراب از محیط نظامی"
+    traits: [fear_of_military]
+    match: {question_id_in: ["56224314", "56224345", "56224407", "56224452", "56224473", "56224491", "56224501"]}
+  - key: war_security
+    label: "جنگ و شرایط امنیتی"
+    traits: [war_and_security]
+    match: {question_id_in: ["56224339", "56224348", "56224417", "56224465", "56224476"]}
+  - key: family
+    label: "خانواده"
+    traits: [family_role]
+    match: {question_id_in: ["56224495", "56224517", "56224524", "56224530", "56224536"]}
+  - key: social_image
+    label: "نگرش و تصویر اجتماعی سربازی"
+    traits: [social_image]
+    match: {question_id_in: ["56224521", "56224526", "56224533", "56224563", "56224566"]}
+  - key: exemption_injustice
+    label: "بی‌عدالتی در معافیت‌ها"
+    traits: [exemption_injustice]
+    match: {question_id_in: ["56224615", "56224629", "56224686", "56224711", "56224763", "56224777", "56224886"]}
+  - key: punishment
+    label: "شدت مجازات‌ها"
+    traits: [punishment_severity]
+    match: {question_id_in: ["56224619", "56224642", "56224698", "56224725", "56224767", "56224876"]}
+  - key: legal_information
+    label: "آگاهی و شفافیت قوانین"
+    traits: [legal_information]
+    match: {question_id_in: ["56224625", "56224650", "56224708", "56224746", "56224772", "56224880", "56224888"]}
+  - key: administrative
+    label: "فرایندهای اداری نظام وظیفه"
+    traits: [administrative_burden]
+    match: {question_id_in: ["56224925", "56224929", "56224933", "56224941", "56224967"]}
 
-  - key: construct_two
-    label: "Construct two"
-    traits: [trait_two]
-    match: {scale: frequency5}
-
-# Answered from the persona record, never by the LLM. Ordered, first match wins.
-# A question bound here is excluded from every construct chunk, so nothing is
-# answered twice. Values are Jinja2 over `persona`.
 static_answers:
-  - name: age
-    match: {all: [{type: TEXT_INPUT}, {text_matches: "سن"}]}
-    value: "{{ persona.demographics.age }}"
+  # Digits only, at most two (regex_type 6, answer_max_length 2).
+  - {name: age, match: {question_id: "56223406"}, value: "{{ persona.demographics.age }}", exclude_from_psychometrics: true}
+  - {name: education, match: {question_id: "56223463"}, value: "{{ persona.demographics.education }}", exclude_from_psychometrics: true}
+  - {name: marital_status, match: {question_id: "56223528"}, value: "{{ persona.demographics.marital_status }}", exclude_from_psychometrics: true}
+  - {name: employment, match: {question_id: "56223568"}, value: "{{ persona.demographics.employment }}", exclude_from_psychometrics: true}
+  - {name: income, match: {question_id: "56223601"}, value: "{{ persona.demographics.income }}", exclude_from_psychometrics: true}
+  - {name: residence_type, match: {question_id: "56223648"}, value: "{{ persona.demographics.residence_type }}", exclude_from_psychometrics: true}
+  # Digits only; optional on the form.
+  - {name: absence_months, match: {question_id: "56228308"}, value: "{{ persona.demographics.absence_months }}", exclude_from_psychometrics: true}
 
-  - name: household
-    match: {all: [{type: TEXT_INPUT}, {text_matches: "تعداد اعضای خانوار"}]}
-    value: "{{ persona.derived.household_size }}"
-
-  # Instruction blocks some extractors report as fillable fields.
-  # `exclude_from_psychometrics` keeps them out of reliability statistics.
-  # - name: instructions
-  #   match: {question_id_in: ["12345"]}
-  #   value: "read"
-  #   exclude_from_psychometrics: true
-
-# Questions to exclude from generation AND from the completeness denominator.
 skip: []
 
 # -----------------------------------------------------------------------------
-# 3. ANSWERING POLICY
-# -----------------------------------------------------------------------------
 answering:
-  # One request per construct rather than one for the whole questionnaire.
-  # This is the deliberate guard against the self-consistency that inflates
-  # Cronbach's alpha. Setting chunk_by: none will produce implausible reliability.
   chunk_by: construct
   shuffle_within_chunk: true
-
   temperature: {min: 0.55, max: 0.85}
-
-  # Applied to both sides before matching an answer to an option.
-  normalization:
-    unicode: NFKC
-    fold_arabic_to_persian: true    # harmless for non-Arabic-script surveys
-    zwnj: strip
-    strip_trailing: ".,;:"
-
-  # An answer scoring below `min_score` against every option is DISCARDED, not
-  # guessed. Raise it to be stricter; lower it if the model paraphrases.
   fuzzy: {algorithm: ratio, min_score: 86}
-
   completeness:
-    # Fraction of answerable questions required to accept a persona. Measured
-    # against the LIVE schema, not a constant.
-    #
-    # NOTE: if your form marks every question required, set this to 1.0 — a set
-    # at 0.95 will be accepted here and then stall in phase 4 on a blank field.
-    min_ratio: 0.95
+    min_ratio: 1.0
     denominator: answerable
-    max_retries: 2
+    max_retries: 8
     retry_scope: failed_constructs_only
-
-  # Inattentive respondents are simulated in code; models cannot fake inattention.
-  careless:
-    enabled: true
-    anchor_stickiness: 0.70
-    drift: [-1, 1]
-    apply_static_answers: true
-
+  careless: {enabled: true, anchor_stickiness: 0.70, drift: [-1, 1], apply_static_answers: true}
+  # Same remedy as postwar_mental_health_tehran_fa: one request per construct
+  # otherwise keeps items on one option (alphas 0.95+).
+  item_noise: {p: 0.25}
   reverse_tags: {direct: "[مستقیم]", reverse: "[معکوس]"}
 
-# Sampled response-style parameters become prompt language. `when` is evaluated
-# against the response_style block above.
 response_style_nudges:
   rules:
-    - {when: "acquiescence > 0.30",
-       text: "در گویه‌های مرزی کمی به سمت موافقت و گزینه‌های بالاتر متمایل می‌شوی."}
-    - {when: "acquiescence < -0.30",
-       text: "در گویه‌های مرزی کمی محتاط‌تری و به گزینه‌های پایین‌تر متمایل می‌شوی."}
-    - {when: "extreme_response > 0.30",
-       text: "هرجا گزینه‌ای واقعاً با حال‌وروزت می‌خواند، راحت سرِ طیف را انتخاب می‌کنی."}
-    - {when: "extreme_response < -0.30",
-       text: "معمولاً گزینه‌های میانی را به دو سرِ طیف ترجیح می‌دهی."}
+    - {when: "acquiescence > 0.30", text: "در گویه‌های مرزی کمی به سمت موافقت متمایل می‌شوی."}
+    - {when: "acquiescence < -0.30", text: "در گویه‌های مرزی کمی محتاط‌تری و به سمت مخالفت متمایل می‌شوی."}
+    - {when: "extreme_response > 0.30", text: "هرجا گویه‌ای واقعاً با حال‌وروزت می‌خواند، راحت «خیلی موافقم» یا «خیلی مخالفم» را انتخاب می‌کنی."}
+    - {when: "extreme_response < -0.30", text: "معمولاً «موافقم»، «تا حدودی» یا «مخالفم» را به دو سرِ طیف ترجیح می‌دهی."}
   default: "سبک پاسخ‌دهی تو عادی و متعادل است."
 
-# -----------------------------------------------------------------------------
-# 4. ANALYSIS
-# -----------------------------------------------------------------------------
 analysis:
-  # 'config' is strongly recommended. Deriving reverse keys from the observed
-  # correlation sign capitalizes on chance and inflates alpha — which is exactly
-  # the artifact this pipeline is built to detect.
   reverse_keys_from: config
-  warn_on_sign_disagreement: true
-
-  # Two-option items always look like extreme responses, which inflates the
-  # style indices. Exclude anything shorter than this.
-  response_style_min_scale_points: 3
-
-  straightlining: {scope: within_construct, sd_threshold: 0.5}
-  sanity: {alpha_max: 0.95, mean_inter_item_r_max: 0.6}
-  min_items_for_alpha: 3
