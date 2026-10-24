@@ -12,8 +12,10 @@
 # 87% urban, 13% rural; only absentees (the consent page, which also invites
 # exempt and discharged men, is being corrected); the absence question is
 # being made required.
-# DRAFT: the other distributions are still proposals awaiting answers.
-# No personas until the user says so.
+# Target: 370 valid submissions. The researcher accepted the proposed age,
+# education, employment, marital and income distributions and the twelve
+# inferred components; absence duration is the risk model's outcome (see
+# absence_drive). Pacing still to come. No personas until the user says so.
 #
 # Instrument, as read off the extracted schema (74 questions):
 #    7 demographics (age and absence months are digits-only text fields; the
@@ -32,7 +34,8 @@ form:
   url: https://survey.porsline.ir/s/vWqsTndw
   # One question per page: above the question count (74 + consent page).
   max_pages: 400
-  # The consent page promises 8-10 minutes. Proposal, not yet confirmed.
+  # The consent page promises 8-10 minutes. Placeholder: the client will
+  # give the pacing later.
   pacing:
     duration_minutes: [8, 12]
     start_gap_seconds: [60, 180]
@@ -73,9 +76,10 @@ population:
   # G = general rejection of military service; ECO = economic pressure;
   # THR = the garrison and the army as a threat; SOC = the social circle that
   # normalises absence; INS = distrust of the conscription system and its law.
-  # Each component: G 0.45 + its group factor 0.55 (ΣL² = 0.51), so components
-  # in one group correlate ~0.50 and across groups ~0.20.
-  # PROPOSAL — waiting for the researcher's component list and expectations.
+  # Mostly G 0.35-0.55 plus a group factor 0.40-0.65, so components in one
+  # group correlate ~0.40-0.50 and across groups ~0.15-0.30. The
+  # organisational climate leans on THR only 0.30, to keep it apart from the
+  # three key components it shares that factor with.
   latent_model:
     common_factors: [G, ECO, THR, SOC, INS]
     dimensions:
@@ -86,7 +90,7 @@ population:
         loadings: {G: 0.45, THR: 0.45, ECO: 0.15}
         label: "امکانات رفاهی و شرایط زندگی در پادگان: غذا، آب، خوابگاه و بهداشت"
       organizational_climate:
-        loadings: {G: 0.50, THR: 0.50}
+        loadings: {G: 0.45, THR: 0.30}
         label: "فضای سازمانی و انضباطی پادگان: سخت‌گیری، رفتار تحقیرآمیز، بی‌احترامی و اجباری بودن خدمت"
       fear_of_military:
         loadings: {G: 0.40, THR: 0.65}
@@ -128,10 +132,37 @@ population:
   demographics:
     - {name: gender, dist: constant, value: "مرد"}
 
-    # Mostly 18-30 (~84%), a tail to 45. PROPOSAL.
+    # Absence duration is the outcome of the researcher's risk model
+    # (2026-10-24): every component must relate to it significantly, the
+    # seven named ones more strongly — facilities and economy (structural),
+    # fear of the army, of war and the negative social image (psycho-social),
+    # injustice and the severity of penalties (legal). This standardised
+    # weighted sum drives both age and the share of liable months spent absent.
+    # Weight 1 for the seven (1.3 for the economy, which shares no factor with
+    # the others; 1.25 for the social image), 0.25 for the rest; 5.12 is its SD
+    # under the latent model. Offline check, 20k draws with component scores at
+    # reliability 0.8: r with absence months 0.27-0.31 for the seven, 0.18-0.22
+    # for the rest; in samples of 370 the seven are always significant
+    # (bivariate) and the rest 95-98% of the time.
+    - name: absence_drive
+      dist: derived
+      expr: "(z.garrison_facilities + 1.3 * z.economic_reasons + z.fear_of_military + z.war_and_security + 1.25 * z.social_image + z.exemption_injustice + z.punishment_severity + 0.25 * (z.organizational_climate + z.peer_influence + z.family_role + z.legal_information + z.administrative_burden)) / 5.12"
+      persist: false
+
+    # Mostly 18-30 (~84%), a tail to 45. Men with weaker reasons settle their
+    # status sooner, so the older absentees are those with stronger ones.
     - name: age_band
-      dist: categorical
-      choices: [["18-21", 0.30], ["22-25", 0.31], ["26-30", 0.23], ["31-35", 0.10], ["36-45", 0.06]]
+      dist: conditional
+      cases:
+        - when: "absence_drive > 0.6"
+          dist: categorical
+          choices: [["18-21", 0.19], ["22-25", 0.29], ["26-30", 0.30], ["31-35", 0.13], ["36-45", 0.09]]
+        - when: "absence_drive < -0.6"
+          dist: categorical
+          choices: [["18-21", 0.41], ["22-25", 0.33], ["26-30", 0.17], ["31-35", 0.06], ["36-45", 0.03]]
+        - default: true
+          dist: categorical
+          choices: [["18-21", 0.30], ["22-25", 0.31], ["26-30", 0.23], ["31-35", 0.10], ["36-45", 0.06]]
       persist: false
     - name: age
       dist: conditional
@@ -144,7 +175,7 @@ population:
 
     # Option strings verbatim from the form. A degree takes its usual years
     # after the diploma at 18; no doctorate (doctoral students are deferred).
-    # PROPOSAL: overall ~12% زیردیپلم, ~45% دیپلم, ~19% کاردانی, ~21% کارشناسی, ~3% ارشد.
+    # Accepted 2026-10-24: overall ~12% زیردیپلم, ~45% دیپلم, ~19% کاردانی, ~21% کارشناسی, ~3% ارشد.
     - name: education
       dist: conditional
       cases:
@@ -177,7 +208,7 @@ population:
           dist: categorical
           choices: [["مجرد", 0.42], ["متأهل", 0.53], ["سایر (مطلقه، همسر فوت شده و...)", 0.05]]
 
-    # PROPOSAL: overall ~40% unemployed, ~36% part-time, ~15% full-time, ~9% other.
+    # Accepted 2026-10-24: overall ~40% unemployed, ~36% part-time, ~15% full-time, ~9% other.
     - name: employment
       dist: conditional
       cases:
@@ -220,7 +251,7 @@ population:
           dist: categorical
           choices: [["فروشنده در مغازه", 0.20], ["کارگر ساختمانی روزمزد", 0.15], ["کارگر کارگاه تولیدی", 0.12], ["کار در مغازه یا کارگاه پدر", 0.12], ["پیک", 0.10], ["کار در کافه یا رستوران", 0.08], ["تعمیرکار یا شاگرد مکانیک", 0.08], ["کار آزاد اینترنتی یا فروش آنلاین", 0.07], ["نقاشی ساختمان یا کاشی‌کاری", 0.08]]
 
-    # Toman per month. PROPOSAL; «تمایلی به پاسخ ندارم» ~6%.
+    # Toman per month; «تمایلی به پاسخ ندارم» ~6%. Accepted 2026-10-24.
     - name: income
       dist: conditional
       cases:
@@ -238,17 +269,15 @@ population:
           choices: [["کمتر از ۱۰ میلیون", 0.12], ["۱۰ تا ۲۰ میلیون", 0.45], ["۲۰ تا ۳۰ میلیون", 0.28], ["بیش از ۳۰ میلیون", 0.10], ["تمایلی به پاسخ ندارم", 0.05]]
 
     # Absence starts when liability starts: 18 below a degree, then the usual
-    # graduation age. Months since then, of which he has been absent a share;
-    # a little more for those whose friends and family normalise absence or
-    # who fear the penalties. PROPOSAL — waiting on whether absence duration is
-    # the outcome of the risk model.
+    # graduation age. Of the months since then he has been absent a share set
+    # by absence_drive (about 0.55 on average).
     - name: liable_months
       dist: derived
       expr: "max(1, (age - (20 if education == 'کاردانی' else 22 if education == 'کارشناسی' else 24 if education == 'کارشناسی ارشد' else 18)) * 12 + randint(1, 11))"
       persist: false
     - name: absence_raw
       dist: derived
-      expr: "max(1, round(liable_months * clamp(uniform(0.35, 1.0) + 0.06 * (z.peer_influence + z.family_role + z.punishment_severity) / 3, 0.15, 1.0)))"
+      expr: "max(1, round(liable_months * clamp(0.55 + 0.4 * absence_drive + uniform(-0.1, 0.1), 0.05, 1.0)))"
       persist: false
     # People round long durations: half of those over two years to whole
     # years, a third of those over six months to half-years — never past the
