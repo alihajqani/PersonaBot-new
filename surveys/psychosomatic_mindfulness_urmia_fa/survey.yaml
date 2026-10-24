@@ -33,11 +33,7 @@ form:
   url: https://survey.porsline.ir/s/N9IuRpjz
   # One question per page: above the question count (106 + welcome page).
   max_pages: 400
-  # Placeholder until the client gives the pacing: 105 questions, scaled from
-  # postwar_mental_health_tehran_fa (79 questions in 10-13 minutes).
-  pacing:
-    duration_minutes: [13, 17]
-    start_gap_seconds: [60, 180]
+  # No pacing: the user asked for 10 at once, no delay while filling (2026-10-24).
 
 prompt:
   role: "یک دانشجوی پسر دانشگاه ارومیه"
