@@ -1,308 +1,419 @@
 # =============================================================================
-# PersonaBot survey template — `personabot new-survey <id>` copies this folder.
+# Client: Shakila — «نشانگان سایکوسوماتیک»
+# («مدل معادلات ساختاری نشانگان سایکوسوماتیک براساس ذهن‌آگاهی و حساسیت
+#   اضطرابی با نقش میانجی تاب‌آوری و اجتناب تجربه‌ای»)
+# Live form: https://survey.porsline.ir/s/N9IuRpjz (Porsline classic, one
+# question per page, no skip logic). Its welcome button reads «بزن بریم».
 #
-# This file — plus, only if you need them, template overrides in ./prompts/ —
-# is ALL you change to run a new questionnaire. No Python, no repo copy, and
-# nothing in .env except, once, your API keys.
+# Client brief (2026-10-24): male students of Urmia University only; target 60.
+# The researcher knows the data are simulated (user, 2026-10-24). The form's
+# two option faults (one CD-RISC item with «گاهی»/«اغلب» swapped, one AAQ-II
+# item missing «به ندرت درست است») were fixed by the author before extraction.
+# The user: AAQ-II measures acceptance and action, the inverse of experiential
+# avoidance — its items are worded as avoidance, so agreeing = less acceptance.
+# Gender is typed as «مرد» or «آقا». Pacing still to come; nothing is
+# submitted until the user says so.
 #
-# Workflow for a new survey (README.md, section 7; every key: section 9):
-#   1. make new-survey NAME=<id>            # copies this folder
-#   2. set form.provider and form.url below
-#   3. make schema   SURVEY=<id>             # writes ./form_schema.json
-#   4. make inspect  SURVEY=<id> ARGS="--full --ids"
-#   5. edit population / scales / constructs / static_answers / prompt
-#   6. make validate SURVEY=<id>             # must report full coverage
-#   7. make run-all  SURVEY=<id> PHASES=2,3 NUM_PERSONAS=3   # smoke test
-#   8. make analyze  SURVEY=<id>             # read it before submitting
-#
-# Everything below is generic: two constructs, a two-factor model, a neutral
-# population. For complete worked examples, read any folder under surveys/.
+# Instrument, as read off the extracted schema (106 questions):
+#    3 free-text demographics (age, gender, major; optional)  -> static_answers
+#    1 free-text box that is really the MAAS instructions      -> skip
+#   39 somatic symptoms, past week, «اصلا» … «بسیار زیاد»      -> 7 sx_* constructs
+#   16 Anxiety Sensitivity Index (original 16-item ASI)        -> anxiety_sensitivity
+#   15 MAAS, worded as lapses of attention, frequency          -> inattention
+#   25 CD-RISC, «همیشه درست» FIRST (high_first)                -> resilience
+#    7 AAQ-II, worded as avoidance                             -> experiential_avoidance
 # =============================================================================
 version: 2
 id: psychosomatic_mindfulness_urmia_fa
-locale: fa                        # picks prompts/base/fa unless prompt.base says otherwise
-title: "عنوان پرسش‌نامه"
+locale: fa
+title: "نشانگان سایکوسوماتیک"
 
-# -----------------------------------------------------------------------------
-# 0. FORM — where the questionnaire lives. Survey data, not deployment data:
-#    this URL wins over BASE_FORM_URL in .env.
-# -----------------------------------------------------------------------------
 form:
-  provider: porsline              # porsline | porsline_v2 | porsa | google_forms | avalform | digisurvey
+  provider: porsline
   url: https://survey.porsline.ir/s/N9IuRpjz
-  # Porsline shows one question per page: this must exceed the QUESTION count.
+  # One question per page: above the question count (106 + welcome page).
   max_pages: 400
-  # Optional human pacing for phase 4 (README.md, `form`):
-  # pacing:
-  #   duration_minutes: [10, 13]     # each submission takes this long
-  #   start_gap_seconds: [60, 120]   # sessions open this far apart
+  # Placeholder until the client gives the pacing: 105 questions, scaled from
+  # postwar_mental_health_tehran_fa (79 questions in 10-13 minutes).
+  pacing:
+    duration_minutes: [13, 17]
+    start_gap_seconds: [60, 180]
 
-# -----------------------------------------------------------------------------
-# PROMPT — the survey-specific wording the base prompt pack reads. Most forms
-# need nothing more than this block; override templates in ./prompts/ only when
-# it is not enough (README.md, section 10 "Prompts").
-# -----------------------------------------------------------------------------
 prompt:
-  # Completes «… در نقش ___ پاسخ می‌دهی».
-  role: "یک فرد مشخص"
-  # Who the population is and what the study is about, for the persona writer.
+  role: "یک دانشجوی پسر دانشگاه ارومیه"
   study_context: >-
-    پاسخ‌دهندگان این مطالعه بزرگسالان ایرانی هستند. پرسش‌نامه درباره‌ی …
-    است. این‌ها را به شکل تجربه‌ی زیسته‌ی روزمره بنویس.
-  # `details` sections the persona writer must produce (2-3 sentences each).
-  # Omit to use the base pack's generic four.
+    پاسخ‌دهندگان این مطالعه دانشجویان پسر دانشگاه ارومیه هستند، از کارشناسی تا دکتری
+    و بیشترشان ۱۸ تا ۳۰ ساله. بعضی اهل خود ارومیه‌اند و با خانواده زندگی می‌کنند و
+    بعضی از شهرهای دیگر آمده‌اند و در خوابگاه یا خانه‌ی اجاره‌ای زندگی می‌کنند.
+    پرسش‌نامه می‌پرسد در یک هفته‌ی گذشته چه نشانه‌های جسمی‌ای داشته‌اند، نشانه‌های
+    اضطراب چقدر آن‌ها را می‌ترساند، در کارهای روزمره چقدر حواسشان به لحظه‌ی حال است،
+    چقدر تاب‌آورند، و با احساس‌ها و خاطره‌های ناخوشایند چه می‌کنند. بیشترشان جوان‌های
+    سالمی‌اند که فقط گاهی خستگی، کمردرد یا گردن‌درد از نشستن، سردرد در روزهای امتحان
+    یا کم‌تمرکزی دارند؛ گروه کوچک‌تری نشانه‌های جسمی مکرر و آزارنده دارند. این‌ها را
+    به شکل تجربه‌ی زیسته‌ی روزمره‌ی یک دانشجو بنویس. پژوهشگر می‌داند که این پاسخ‌ها
+    شبیه‌سازی‌شده‌اند.
   persona_sections:
-    daily_life: "زندگی روزمره: خانه، کار یا تحصیل، و آدم‌های دور و برش."
-    inner_world: "حال‌وهوای درونی‌اش و اینکه صفت‌های بالا در زندگی‌اش چطور دیده می‌شوند."
-  # Extra fidelity rules for the persona writer (bullets).
-  persona_rules: []
-  # Extra answering rules, appended after the base pack's ten.
-  answer_rules: []
-  # Framing the form shows before a scenario's text (between-subjects designs).
+    daily_life: "زندگی دانشجویی‌اش: رشته، مقطع و ترم، خوابگاه یا خانه، شهر خودش و رفت‌وآمدش، درس و امتحان، کار پاره‌وقت اگر دارد، و دغدغه‌های معمولش."
+    body_and_health: "بدن و سلامتش در این روزها: خواب، خستگی، ورزش و تحرک، ساعت‌ها نشستن پشت میز یا با گوشی، غذای خوابگاه یا خانه، سیگار یا قلیان اگر دارد، و دردها و ناراحتی‌های جسمی‌ای که گاهی سراغش می‌آید."
+    attention_and_emotions: "حواس و هیجان‌هایش: چقدر در لحظه‌ی حال است یا ذهنش درگیر گذشته و آینده است، با ترس، نگرانی و ناراحتی چه می‌کند، و تپش قلب، لرزش یا تهوعِ اضطراب چقدر او را می‌ترساند."
+    coping: "وقتی سختی یا شکستی پیش می‌آید معمولاً چه می‌کند: به چه کسی تکیه می‌کند، باور دینی و تقدیر چه جایی در زندگی‌اش دارد، و چقدر زود به حال اولش برمی‌گردد."
+  persona_rules:
+    - "او مرد است و دانشجوی دانشگاه ارومیه؛ سن، مقطع، رشته، شهر، محل زندگی و وضعیت تأهلش را همان‌طور که در مشخصات آمده بیاور."
+    - "اگر hometown «یکی دیگر از شهرهای آذربایجان غربی» است، یکی از شهرها را نام ببر (مثل خوی، سلماس، میاندوآب، مهاباد، نقده، بوکان، ماکو، اشنویه یا تکاب)؛ برای استان‌های دیگر هم یک شهر مشخص بگو."
+    - "زبان مادری و فضای فرهنگی‌اش با ethnicity بخواند، ولی متن فارسی است."
+    - "شدت هر ویژگی و نشانه را دقیقاً هم‌اندازه‌ی سطح‌های داده‌شده بنویس. سطح «متوسط» در نشانه‌های جسمی یعنی یک دانشجوی سالم معمولی که فقط گاه‌به‌گاه خستگی یا دردی دارد؛ نشانه‌های پررنگ و مکرر را فقط برای «بالا» و «خیلی بالا» بنویس."
+    - "بیماری جسمی جدی یا تشخیص روان‌پزشکی به او اضافه نکن."
+  answer_rules:
+    - >-
+      سطح‌هایی که برایت نوشته شده نسبت به دانشجویان پسر دیگر دانشگاه ارومیه است، نه
+      نسبت به وسط فهرست گزینه‌ها. برای هر بخش راهنمای همان بخش را به کار ببر.
+    - >-
+      نشانه‌های جسمی (یک هفته‌ی گذشته، با امروز): فقط چیزی را بزن که واقعاً در همین
+      هفته داشته‌ای. خستگی، سرحال نبودن، کمردرد و گردن‌درد، سردرد، کم‌تمرکزی و
+      فراموش‌کاری رایج‌ترند؛ غش کردن، مشکل بلع، توده در گلو و درد قفسه‌ی سینه کم‌یاب‌اند.
+      «خیلی پایین» و «پایین»: تقریباً همه «اصلا»، و یکی دو تا «کم».
+      «کمی پایین» و «متوسط»: بیشتر «اصلا» و «کم»؛ چند نشانه‌ی رایج «کم» یا «تا حدودی».
+      «کمی بالا»: نشانه‌های رایج «تا حدودی» و گاهی «زیاد»؛ کم‌یاب‌ها «اصلا» یا «کم».
+      «بالا» و «خیلی بالا»: خیلی از نشانه‌ها «تا حدودی» یا «زیاد»، و چندتا «بسیار زیاد».
+    - >-
+      ترس از نشانه‌های اضطراب (گزینه‌های «خیلی کم» تا «خیلی زیاد»):
+      «خیلی پایین» و «پایین»: بیشتر «خیلی کم» و «کم».
+      «کمی پایین» و «متوسط»: بیشتر «کم» و «متوسط».
+      «کمی بالا»: بیشتر «متوسط» و «زیاد».
+      «بالا» و «خیلی بالا»: بیشتر «زیاد» و «خیلی زیاد».
+      جمله‌هایی که با «برایم مهم است…» شروع می‌شوند برای بیشتر آدم‌ها کمی بالاتر از بقیه‌اند.
+    - >-
+      تجربیات روزانه (گزینه‌های «تقریبا هرگز» تا «تقریبا همیشه»): هر جمله یک لحظه‌ی
+      بی‌توجهی یا کار خودکار است و گزینه یعنی چند وقت یک بار برایت پیش می‌آید. سطح
+      حواس‌پرتی روزمره‌ات را ملاک بگیر:
+      «خیلی پایین» و «پایین»: بیشتر «تقریبا هرگز» و «به ندرت».
+      «کمی پایین» و «متوسط»: بیشتر «به ندرت» و «گاهی اوقات»، و گاهی «نیمی از اوقات».
+      «کمی بالا»: بیشتر «گاهی اوقات» و «نیمی از اوقات».
+      «بالا» و «خیلی بالا»: بیشتر «نیمی از اوقات» و «اکثر اوقات»، و گاهی «تقریبا همیشه».
+      اگر رانندگی نمی‌کنی یا کم رانندگی می‌کنی، برای جمله‌ی رانندگی «تقریبا هرگز» یا «به ندرت» را بزن.
+    - >-
+      تاب‌آوری: گزینه‌ها از «همیشه درست» (جمله کاملاً درباره‌ی تو صادق است) شروع می‌شوند
+      و به «کاملا نادرست» می‌رسند.
+      «خیلی پایین» و «پایین»: بیشتر «به ندرت درست» و «گاهی درست»، و گاهی «کاملا نادرست».
+      «کمی پایین» و «متوسط»: بیشتر «گاهی درست» و «اغلب درست».
+      «کمی بالا»: بیشتر «اغلب درست»، و گاهی «همیشه درست».
+      «بالا» و «خیلی بالا»: بیشتر «همیشه درست» و «اغلب درست».
+      جمله‌های مربوط به خدا، تقدیر و مصلحت را با باور دینی خودت بسنج، نه با سطح تاب‌آوری‌ات.
+    - >-
+      بخش آخر («هرگز درست نیست» تا «همیشه درست است»): «هرگز درست نیست» یعنی جمله
+      اصلاً درباره‌ی تو صادق نیست. سطح اجتناب تجربه‌ای‌ات را ملاک بگیر:
+      «خیلی پایین» و «پایین»: بیشتر «هرگز درست نیست» و «خیلی به ندرت درست است».
+      «کمی پایین» و «متوسط»: بیشتر «خیلی به ندرت درست است» تا «گاهی اوقات درست است».
+      «کمی بالا»: بیشتر «گاهی اوقات درست است» و «اغلب اوقات درست است».
+      «بالا» و «خیلی بالا»: بیشتر «اغلب اوقات درست است» و «تقریبا همیشه درست است»، و گاهی «همیشه درست است».
+    - >-
+      آدم واقعی یکدست جواب نمی‌دهد. هر گویه را جداگانه بسنج و همه‌ی گویه‌های یک بخش را
+      با یک گزینه جواب نده؛ معمولاً در هر بخش دو یا سه گزینه‌ی مختلف انتخاب می‌کنی.
   scenario_preamble: ""
 
 # -----------------------------------------------------------------------------
-# 1. POPULATION — who your synthetic respondents are.
-# -----------------------------------------------------------------------------
 population:
-  seed: null                      # set an integer to make a run reproducible
+  seed: null
 
-  # A factor model. Latent traits are drawn as
-  #     theta = L·f + u·e ,  f ~ N(0, I) ,  u = sqrt(1 - sum(L^2))
-  # so every trait has unit variance and the implied covariance is valid by
-  # construction. CONSTRAINT: squared loadings must sum to < 1 per dimension.
-  # `validate-config` prints the implied correlation matrix — read it, it is the
-  # cheapest sanity check you have on the psychometrics.
+  # The researcher's model as a structural model, written in reduced form.
+  # Five independent sources: M (mindfulness), A (anxiety sensitivity not
+  # shared with mindfulness), R, E, S (what resilience, avoidance and somatic
+  # symptoms add beyond the constructs before them). Standardised paths:
+  #   r(MF, AS) = -0.30
+  #   RES = 0.45 MF - 0.35 AS            EA = -0.40 MF + 0.50 AS   (residuals r -0.15)
+  #   SOM = -0.35 RES + 0.40 EA - 0.12 MF + 0.15 AS   (mostly mediated)
+  # Every dimension keeps 4% unique variance; the seven symptom areas load
+  # 0.74-0.82 on SOM. MAAS and AAQ-II are modelled as their items read
+  # (inattention = -MF, avoidance = EA), so no item is reverse-keyed.
+  # Offline check (scratchpad, 2026-10-24; band words, 5-7 point items,
+  # item_noise 0.25, 3% careless): observed r between scale totals 0.24-0.59;
+  # in 2000 samples of 60, a/b paths significant 69-93%, direct paths 30-35%,
+  # indirect effects (joint test) 49-70%.
   latent_model:
-    common_factors: [G, S]        # any number of factors, any names
+    common_factors: [M, A, R, E, S]
     dimensions:
-      trait_one:
-        loadings: {G: 0.70, S: -0.20}
-        label: "Trait one (describe it as the respondent would experience it)"
-      trait_two:
-        loadings: {G: 0.55, S: 0.40}
-        label: "Trait two"
+      inattention:
+        loadings: {M: -0.98}
+        label: "حواس‌پرتی روزمره: کارها را خودکار و بی‌توجه به لحظه‌ی حال انجام دادن، و ذهنی که درگیر گذشته و آینده است"
+      anxiety_sensitivity:
+        loadings: {M: -0.29, A: 0.93}
+        label: "ترس از نشانه‌های اضطراب: ترسیدن و نگران شدن از تپش قلب، لرزش، تهوع، تنگی نفس یا از دست دادن تمرکز، و از اینکه دیگران اضطرابش را ببینند"
+      resilience:
+        loadings: {M: 0.54, A: -0.33, R: 0.75}
+        label: "تاب‌آوری: کنار آمدن با تغییر و سختی، امید و هدف داشتن، و زود برگشتن به حال اول بعد از شکست یا فشار"
+      experiential_avoidance:
+        loadings: {M: -0.54, A: 0.47, R: -0.10, E: 0.66}
+        label: "اجتناب تجربه‌ای: ترس از احساس‌ها، نگرانی‌ها و خاطره‌های ناخوشایند و گیر افتادن در آن‌ها، طوری که جلوی زندگی دلخواهش را می‌گیرند"
+      sx_head_neuro:
+        loadings: {M: -0.44, A: 0.34, R: -0.24, E: 0.21, S: 0.41}
+        label: "سردرد، سرگیجه، وزوز گوش، بی‌حالی و منگی"
+      sx_gastro:
+        loadings: {M: -0.43, A: 0.33, R: -0.23, E: 0.20, S: 0.40}
+        label: "ناراحتی گوارشی: تهوع، معده‌درد، دل‌پیچه و نفخ"
+      sx_fatigue:
+        loadings: {M: -0.47, A: 0.36, R: -0.25, E: 0.22, S: 0.43}
+        label: "خستگی، ضعف جسمی، بی‌انرژی و سرحال نبودن"
+      sx_cardio_resp:
+        loadings: {M: -0.45, A: 0.35, R: -0.24, E: 0.21, S: 0.42}
+        label: "نشانه‌های قلبی و تنفسی: درد یا فشار قفسه‌ی سینه، تپش قلب و تنگی نفس"
+      sx_musculo:
+        loadings: {M: -0.42, A: 0.33, R: -0.22, E: 0.20, S: 0.39}
+        label: "دردهای عضلانی و اسکلتی: کمر، گردن و مفاصل، گرفتگی و لرزش دست‌وپا"
+      sx_autonomic_throat:
+        loadings: {M: -0.43, A: 0.34, R: -0.23, E: 0.20, S: 0.40}
+        label: "عرق کردن، لرز یا گُرگرفتگی، کرختی دست‌وپا، خشکی دهان، و توده یا درد در گلو"
+      sx_cognitive:
+        loadings: {M: -0.45, A: 0.35, R: -0.24, E: 0.21, S: 0.42}
+        label: "فراموش‌کاری، کم‌تمرکزی و آشفتگی فکر"
 
-  # z-scores become words. Only words ever reach the model — handing it numbers
-  # invites it to reverse-engineer a target instead of answering in character.
   bands:
     cuts:   [-1.5, -0.9, -0.35, 0.35, 0.9, 1.5]
-    labels: ["خیلی پایین", "پایین", "کمی پایین", "متوسط",
-             "کمی بالا", "بالا", "خیلی بالا"]
+    labels: ["خیلی پایین", "پایین", "کمی پایین", "متوسط", "کمی بالا", "بالا", "خیلی بالا"]
 
-  # Method variance: without it, answers become a deterministic function of the
-  # trait, which is the main reason naive LLM survey data shows inflated alpha.
   response_style:
-    acquiescence:     {dist: normal, mu: 0.0, sigma: 0.40}
+    acquiescence:     {dist: normal, mu: 0.0, sigma: 0.35}
     extreme_response: {dist: normal, mu: 0.0, sigma: 0.40}
-    careless:         {dist: bernoulli, p: 0.04}
+    careless:         {dist: bernoulli, p: 0.03}
 
-  # Drawn in declaration order. A variable may reference any earlier variable by
-  # name, and any trait z-score as `z.<dimension>`.
-  #
-  # Available distributions:
-  #   constant     value
-  #   uniform_int  low, high
-  #   categorical  choices: [[label, weight], ...]        (weights normalized)
-  #   normal       mu, sigma, [round: int], [clip: [lo, hi]],
-  #                [on_out_of_range: resample|clip]
-  #   derived      expr
-  #   bernoulli    p, [labels: {"true": ..., "false": ...}]
-  #   conditional  cases: [{when: expr, <dist>}, ..., {default: true, <dist>}]
-  #
-  # Expressions are sandboxed: arithmetic, comparisons, and
-  # min max abs round int float clamp sigmoid exp log sqrt floor ceil
-  # randint uniform gauss. No imports, no attribute access, no eval.
   demographics:
+    - {name: gender, dist: constant, value: "مرد"}
+    # What he types in the gender box (user, 2026-10-24: «مرد» or «آقا»).
+    - name: gender_written
+      dist: categorical
+      choices: [["مرد", 0.82], ["آقا", 0.18]]
+
+    # Faculties of Urmia University, weighted for male students (engineering,
+    # agriculture and veterinary larger). Medical fields belong to the separate
+    # Urmia University of Medical Sciences and are left out.
+    - name: faculty
+      dist: categorical
+      choices:
+        - ["فنی و مهندسی", 0.24]
+        - ["کشاورزی", 0.15]
+        - ["دامپزشکی", 0.08]
+        - ["علوم پایه", 0.12]
+        - ["ادبیات و علوم انسانی", 0.13]
+        - ["اقتصاد و مدیریت", 0.10]
+        - ["منابع طبیعی", 0.06]
+        - ["تربیت بدنی و علوم ورزشی", 0.06]
+        - ["هنر و معماری", 0.06]
+
+    # Typed the way students write it, «مهندسی» sometimes dropped.
+    - name: major
+      dist: conditional
+      cases:
+        - when: "faculty == 'فنی و مهندسی'"
+          dist: categorical
+          choices: [["مهندسی عمران", 0.14], ["عمران", 0.06], ["مهندسی مکانیک", 0.13], ["مکانیک", 0.06], ["مهندسی برق", 0.13], ["برق", 0.06], ["مهندسی کامپیوتر", 0.14], ["کامپیوتر", 0.06], ["مهندسی شیمی", 0.12], ["مهندسی مواد", 0.10]]
+        - when: "faculty == 'کشاورزی'"
+          dist: categorical
+          choices: [["علوم دامی", 0.16], ["مهندسی کشاورزی - علوم دامی", 0.04], ["علوم باغبانی", 0.12], ["زراعت", 0.08], ["گیاه پزشکی", 0.10], ["علوم و مهندسی خاک", 0.07], ["مهندسی آب", 0.10], ["مکانیک بیوسیستم", 0.10], ["صنایع غذایی", 0.10], ["اقتصاد کشاورزی", 0.07], ["ترویج و آموزش کشاورزی", 0.06]]
+        - when: "faculty == 'دامپزشکی'"
+          dist: categorical
+          choices: [["دامپزشکی", 0.85], ["دکترای دامپزشکی", 0.15]]
+        - when: "faculty == 'علوم پایه'"
+          dist: categorical
+          choices: [["ریاضی", 0.14], ["ریاضی کاربردی", 0.04], ["فیزیک", 0.18], ["شیمی", 0.18], ["زیست شناسی", 0.14], ["زمین شناسی", 0.12], ["آمار", 0.10], ["علوم کامپیوتر", 0.10]]
+        - when: "faculty == 'ادبیات و علوم انسانی'"
+          dist: categorical
+          choices: [["حقوق", 0.20], ["روانشناسی", 0.12], ["علوم تربیتی", 0.08], ["زبان انگلیسی", 0.10], ["مترجمی زبان انگلیسی", 0.04], ["زبان و ادبیات فارسی", 0.10], ["الهیات", 0.10], ["تاریخ", 0.08], ["جغرافیا", 0.10], ["مشاوره", 0.08]]
+        - when: "faculty == 'اقتصاد و مدیریت'"
+          dist: categorical
+          choices: [["حسابداری", 0.28], ["مدیریت بازرگانی", 0.22], ["اقتصاد", 0.20], ["مدیریت صنعتی", 0.15], ["مدیریت دولتی", 0.15]]
+        - when: "faculty == 'منابع طبیعی'"
+          dist: categorical
+          choices: [["منابع طبیعی", 0.25], ["مهندسی منابع طبیعی - جنگلداری", 0.15], ["مرتعداری", 0.15], ["شیلات", 0.25], ["علوم و صنایع چوب", 0.20]]
+        - when: "faculty == 'تربیت بدنی و علوم ورزشی'"
+          dist: categorical
+          choices: [["تربیت بدنی", 0.45], ["علوم ورزشی", 0.40], ["فیزیولوژی ورزشی", 0.15]]
+        - default: true
+          dist: categorical
+          choices: [["مهندسی معماری", 0.45], ["معماری", 0.25], ["شهرسازی", 0.30]]
+
+    - name: degree
+      dist: conditional
+      cases:
+        - when: "faculty == 'دامپزشکی'"
+          dist: categorical
+          choices: [["دکتری عمومی", 0.88], ["دکتری تخصصی", 0.12]]
+        - default: true
+          dist: categorical
+          choices: [["کارشناسی", 0.72], ["کارشناسی ارشد", 0.21], ["دکتری", 0.07]]
+
+    # Entry at 18 after the konkur; some start a year or two late.
     - name: age
-      dist: uniform_int
-      low: 18
-      high: 75
+      dist: conditional
+      cases:
+        - when: "degree == 'کارشناسی'"
+          dist: categorical
+          choices: [[18, 0.07], [19, 0.17], [20, 0.20], [21, 0.20], [22, 0.15], [23, 0.09], [24, 0.05], [25, 0.03], [26, 0.02], [27, 0.02]]
+        - when: "degree == 'دکتری عمومی'"
+          dist: categorical
+          choices: [[18, 0.06], [19, 0.14], [20, 0.17], [21, 0.17], [22, 0.16], [23, 0.14], [24, 0.09], [25, 0.04], [26, 0.03]]
+        - when: "degree == 'کارشناسی ارشد'"
+          dist: categorical
+          choices: [[22, 0.06], [23, 0.17], [24, 0.20], [25, 0.17], [26, 0.13], [27, 0.10], [28, 0.07], [29, 0.05], [30, 0.05]]
+        - default: true
+          dist: categorical
+          choices: [[26, 0.08], [27, 0.12], [28, 0.14], [29, 0.14], [30, 0.13], [31, 0.11], [32, 0.09], [33, 0.07], [34, 0.05], [35, 0.04], [36, 0.03]]
 
-    - name: gender
+    # Not asked by the form; it shapes the persona's setting.
+    - name: hometown
       dist: categorical
-      choices: [["female", 0.5], ["male", 0.5]]
+      choices:
+        - ["ارومیه", 0.34]
+        - ["یکی دیگر از شهرهای آذربایجان غربی", 0.24]
+        - ["تبریز یا یکی از شهرهای آذربایجان شرقی", 0.13]
+        - ["اردبیل یا زنجان", 0.08]
+        - ["کردستان یا کرمانشاه", 0.06]
+        - ["تهران یا کرج", 0.06]
+        - ["یکی از استان‌های دیگر", 0.09]
 
-    - name: education_level
-      dist: categorical
-      choices: [["secondary", 0.4], ["undergraduate", 0.4], ["postgraduate", 0.2]]
+    - name: housing
+      dist: conditional
+      cases:
+        - when: "hometown == 'ارومیه'"
+          dist: categorical
+          choices: [["خانه‌ی خانواده", 0.86], ["خانه‌ی اجاره‌ای، تنها یا با دوستان", 0.10], ["خوابگاه", 0.04]]
+        - default: true
+          dist: categorical
+          choices: [["خوابگاه", 0.62], ["خانه‌ی اجاره‌ای با دوستان", 0.30], ["خانه‌ی اقوام", 0.08]]
 
-    # An intermediate value: used by later expressions, kept out of the record.
-    - name: years_of_experience_raw
-      dist: normal
-      mu: 12
-      sigma: 6
-      round: int
-      clip: [0, "max(0, age - 18)"]     # bounds may be expressions
-      on_out_of_range: resample          # `clip` piles mass onto the boundary
-      persist: false
+    - name: ethnicity
+      dist: conditional
+      cases:
+        - when: "hometown == 'ارومیه'"
+          dist: categorical
+          choices: [["ترک", 0.78], ["کرد", 0.16], ["فارس", 0.03], ["آشوری یا ارمنی", 0.03]]
+        - when: "hometown == 'یکی دیگر از شهرهای آذربایجان غربی'"
+          dist: categorical
+          choices: [["ترک", 0.50], ["کرد", 0.50]]
+        - when: "hometown == 'تبریز یا یکی از شهرهای آذربایجان شرقی' or hometown == 'اردبیل یا زنجان'"
+          dist: constant
+          value: "ترک"
+        - when: "hometown == 'کردستان یا کرمانشاه'"
+          dist: constant
+          value: "کرد"
+        - when: "hometown == 'تهران یا کرج'"
+          dist: categorical
+          choices: [["فارس", 0.60], ["ترک", 0.32], ["لر یا گیلک", 0.08]]
+        - default: true
+          dist: categorical
+          choices: [["فارس", 0.55], ["ترک", 0.12], ["لر", 0.12], ["گیلک یا مازنی", 0.12], ["عرب", 0.06], ["بلوچ", 0.03]]
 
-    - {name: years_of_experience, dist: derived, expr: "max(0, years_of_experience_raw)"}
-
-    # Trait-informed. `z.<dimension>` is the sampled z-score.
-    - name: reports_difficulty
-      dist: bernoulli
-      p: "clamp(0.15 + 0.20 * sigmoid(-z.trait_one), 0.05, 0.60)"
-      labels: {"true": "yes", "false": "no"}
-
-  # Facts the model must NOT invent. Bind these to questions in `static_answers`
-  # so arithmetic stays deterministic instead of being left to the LLM.
-  derived_fields:
-    - {name: household_size, dist: uniform_int, low: 1, high: 6}
+    - name: marital_status
+      dist: conditional
+      cases:
+        - when: "age < 25"
+          dist: categorical
+          choices: [["مجرد", 0.97], ["متأهل", 0.03]]
+        - default: true
+          dist: categorical
+          choices: [["مجرد", 0.78], ["متأهل", 0.22]]
 
 # -----------------------------------------------------------------------------
-# 2. SCHEMA INTERPRETATION — how questions map onto the model.
-# -----------------------------------------------------------------------------
-# MATCHER DSL (used by scales, constructs, static_answers, skip, reverse_when):
-#
-#   leaves      question_id, question_id_in, type, text_matches (regex),
-#               text_contains_any, text_contains_all, options_equal,
-#               options_include_any, options_include_all, options_regex,
-#               option_count ({min, max}), scale, always, never
-#   combinators all, any, not
-#
-# Text is normalized on both sides before comparison, so a spec written with one
-# Unicode variant still matches a schema extracted with another.
-
-# A scale is a RESPONSE FORMAT plus the direction its options run in.
-# `coding` drives ordinal scoring:
-#   low_first  -> index 0 is the low end  (score = index + 1)
-#   high_first -> index 0 is the high end (score = K - index)
-# Declare this per scale: two scales in one instrument can share option strings
-# with opposite meanings. A form that lists options out of order («هرگز» last)
-# takes `order: [low, …, high]` instead, which overrides `coding`.
+# Spelling varies inside a scale («تاحدودی» / «تا حدودی», «اکثراوقات»,
+# «بسیارزیاد», «خیلی به ندرت درست»), so each scale is matched by an anchor
+# option and its length rather than by the exact option set.
 scales:
-  - name: agreement5
-    match:
-      options_equal: ["کاملاً مخالفم", "مخالفم", "نظری ندارم",
-                      "موافقم", "کاملاً موافقم"]
+  - name: somatic5
+    match: {option_count: 5, options_include_any: ["اصلا"]}
+    coding: low_first
+  - name: asi5
+    match: {options_equal: ["خیلی کم", "کم", "متوسط", "زیاد", "خیلی زیاد"]}
+    coding: low_first
+  # MAAS as worded: a higher option = more frequent lapses (inattention).
+  - name: maas6
+    match: {option_count: 6, options_include_any: ["تقریبا هرگز"]}
+    coding: low_first
+  - name: cdrisc5
+    match: {option_count: 5, options_include_any: ["همیشه درست"]}
+    coding: high_first
+  # AAQ-II as worded: a higher option = more avoidance (less acceptance).
+  - name: aaq7
+    match: {option_count: 7, options_include_any: ["هرگز درست نیست"]}
     coding: low_first
 
-  - name: frequency5
-    match:
-      options_equal: ["هرگز", "به ندرت", "گاهی", "اغلب", "همیشه"]
-    coding: low_first
-
-# Constructs are evaluated IN ORDER, first match wins — so list narrower rules
-# first. That ordering is also how you split one scale into two poles.
-#
-# There is deliberately NO catch-all rule. A question matching nothing is a
-# coverage ERROR, not a silent fallback. That check is the single most valuable
-# guard in this file: without it, a stale rule collapses the whole instrument
-# into one bucket and the pipeline still reports success.
 constructs:
-  - key: construct_one
-    label: "Construct one"
-    traits: [trait_one]
-    match: {scale: agreement5}
-    # Items whose high end means a LOW level of the trait — negatively worded
-    # items, complaints, symptoms. Tagged for the model, and used by the
-    # analysis harness as the single source of truth for reverse keying.
-    # Uncomment and list the ids once you know which items are reversed.
-    # An empty list is rejected, because it is nearly always a typo; use
-    # `{never: true}` if you want to state explicitly that none are reversed.
-    #
-    # reverse_when:
-    #   question_id_in: ["12345", "12346"]
+  - key: sx_head_neuro
+    label: "نشانه‌های جسمی: سر و اعصاب"
+    traits: [sx_head_neuro]
+    match: {question_id_in: ["55858815", "55858842", "55858900", "55858960", "55858984"]}
+  - key: sx_gastro
+    label: "نشانه‌های جسمی: گوارش"
+    traits: [sx_gastro]
+    match: {question_id_in: ["55858940", "55859016", "55859022", "55859031", "55859044"]}
+  - key: sx_fatigue
+    label: "نشانه‌های جسمی: خستگی و ضعف"
+    traits: [sx_fatigue]
+    match: {question_id_in: ["55859055", "55859066", "55859083", "55859089"]}
+  - key: sx_cardio_resp
+    label: "نشانه‌های جسمی: قلب و تنفس"
+    traits: [sx_cardio_resp]
+    match: {question_id_in: ["55859098", "55859106", "55859116", "55859124", "55859129", "55859154", "55859493", "55859507"]}
+  - key: sx_musculo
+    label: "نشانه‌های جسمی: عضلات و مفاصل"
+    traits: [sx_musculo]
+    match: {question_id_in: ["55859520", "55859546", "55859556", "55859564", "55859573", "55859580", "55859616"]}
+  - key: sx_autonomic_throat
+    label: "نشانه‌های جسمی: تعریق، کرختی، دهان و گلو"
+    traits: [sx_autonomic_throat]
+    match: {question_id_in: ["55859617", "55859627", "55859655", "55859664", "55859692", "55859703", "55859709"]}
+  - key: sx_cognitive
+    label: "نشانه‌های جسمی: حافظه و تمرکز"
+    traits: [sx_cognitive]
+    match: {question_id_in: ["55859732", "55859738", "55859746"]}
+  - key: anxiety_sensitivity
+    label: "ترس از نشانه‌های اضطراب"
+    traits: [anxiety_sensitivity]
+    match: {scale: asi5}
+  - key: inattention
+    label: "تجربیات روزانه"
+    traits: [inattention]
+    match: {scale: maas6}
+  - key: resilience
+    label: "تاب‌آوری"
+    traits: [resilience]
+    match: {scale: cdrisc5}
+  - key: experiential_avoidance
+    label: "پذیرش و عمل (اجتناب تجربه‌ای)"
+    traits: [experiential_avoidance]
+    match: {scale: aaq7}
 
-  - key: construct_two
-    label: "Construct two"
-    traits: [trait_two]
-    match: {scale: frequency5}
-
-# Answered from the persona record, never by the LLM. Ordered, first match wins.
-# A question bound here is excluded from every construct chunk, so nothing is
-# answered twice. Values are Jinja2 over `persona`.
 static_answers:
-  - name: age
-    match: {all: [{type: TEXT_INPUT}, {text_matches: "سن"}]}
-    value: "{{ persona.demographics.age }}"
+  - {name: age, match: {question_id: "55858733"}, value: "{{ persona.demographics.age }}", exclude_from_psychometrics: true}
+  - {name: gender, match: {question_id: "55858741"}, value: "{{ persona.demographics.gender_written }}", exclude_from_psychometrics: true}
+  - {name: major, match: {question_id: "55858743"}, value: "{{ persona.demographics.major }}", exclude_from_psychometrics: true}
 
-  - name: household
-    match: {all: [{type: TEXT_INPUT}, {text_matches: "تعداد اعضای خانوار"}]}
-    value: "{{ persona.derived.household_size }}"
+skip:
+  # The MAAS instructions, made a free-text question by mistake; optional.
+  - {question_id: "55860223"}
 
-  # Instruction blocks some extractors report as fillable fields.
-  # `exclude_from_psychometrics` keeps them out of reliability statistics.
-  # - name: instructions
-  #   match: {question_id_in: ["12345"]}
-  #   value: "read"
-  #   exclude_from_psychometrics: true
-
-# Questions to exclude from generation AND from the completeness denominator.
-skip: []
-
-# -----------------------------------------------------------------------------
-# 3. ANSWERING POLICY
 # -----------------------------------------------------------------------------
 answering:
-  # One request per construct rather than one for the whole questionnaire.
-  # This is the deliberate guard against the self-consistency that inflates
-  # Cronbach's alpha. Setting chunk_by: none will produce implausible reliability.
   chunk_by: construct
   shuffle_within_chunk: true
-
   temperature: {min: 0.55, max: 0.85}
-
-  # Applied to both sides before matching an answer to an option.
-  normalization:
-    unicode: NFKC
-    fold_arabic_to_persian: true    # harmless for non-Arabic-script surveys
-    zwnj: strip
-    strip_trailing: ".,;:"
-
-  # An answer scoring below `min_score` against every option is DISCARDED, not
-  # guessed. Raise it to be stricter; lower it if the model paraphrases.
   fuzzy: {algorithm: ratio, min_score: 86}
-
   completeness:
-    # Fraction of answerable questions required to accept a persona. Measured
-    # against the LIVE schema, not a constant.
-    #
-    # NOTE: if your form marks every question required, set this to 1.0 — a set
-    # at 0.95 will be accepted here and then stall in phase 4 on a blank field.
-    min_ratio: 0.95
+    min_ratio: 1.0
     denominator: answerable
-    max_retries: 2
+    # Haiku declines some construct requests outright; retries usually pass.
+    max_retries: 8
     retry_scope: failed_constructs_only
-
-  # Inattentive respondents are simulated in code; models cannot fake inattention.
-  careless:
-    enabled: true
-    anchor_stickiness: 0.70
-    drift: [-1, 1]
-    apply_static_answers: true
-
+  careless: {enabled: true, anchor_stickiness: 0.70, drift: [-1, 1], apply_static_answers: true}
+  # Same remedy as postwar_mental_health_tehran_fa: one request per construct
+  # otherwise keeps items on one option (alphas 0.95+).
+  item_noise: {p: 0.25}
   reverse_tags: {direct: "[مستقیم]", reverse: "[معکوس]"}
 
-# Sampled response-style parameters become prompt language. `when` is evaluated
-# against the response_style block above.
 response_style_nudges:
   rules:
-    - {when: "acquiescence > 0.30",
-       text: "در گویه‌های مرزی کمی به سمت موافقت و گزینه‌های بالاتر متمایل می‌شوی."}
-    - {when: "acquiescence < -0.30",
-       text: "در گویه‌های مرزی کمی محتاط‌تری و به گزینه‌های پایین‌تر متمایل می‌شوی."}
-    - {when: "extreme_response > 0.30",
-       text: "هرجا گزینه‌ای واقعاً با حال‌وروزت می‌خواند، راحت سرِ طیف را انتخاب می‌کنی."}
-    - {when: "extreme_response < -0.30",
-       text: "معمولاً گزینه‌های میانی را به دو سرِ طیف ترجیح می‌دهی."}
+    - {when: "acquiescence > 0.30", text: "در گویه‌های مرزی کمی به سمت گزینه‌های بالاتر متمایل می‌شوی."}
+    - {when: "acquiescence < -0.30", text: "در گویه‌های مرزی کمی محتاط‌تری و به گزینه‌های پایین‌تر متمایل می‌شوی."}
+    - {when: "extreme_response > 0.30", text: "هرجا گویه‌ای واقعاً با حال‌وروزت می‌خواند، راحت سرِ طیف را انتخاب می‌کنی."}
+    - {when: "extreme_response < -0.30", text: "معمولاً گزینه‌های میانی را به دو سرِ طیف ترجیح می‌دهی."}
   default: "سبک پاسخ‌دهی تو عادی و متعادل است."
 
-# -----------------------------------------------------------------------------
-# 4. ANALYSIS
-# -----------------------------------------------------------------------------
 analysis:
-  # 'config' is strongly recommended. Deriving reverse keys from the observed
-  # correlation sign capitalizes on chance and inflates alpha — which is exactly
-  # the artifact this pipeline is built to detect.
   reverse_keys_from: config
-  warn_on_sign_disagreement: true
-
-  # Two-option items always look like extreme responses, which inflates the
-  # style indices. Exclude anything shorter than this.
-  response_style_min_scale_points: 3
-
-  straightlining: {scope: within_construct, sd_threshold: 0.5}
-  sanity: {alpha_max: 0.95, mean_inter_item_r_max: 0.6}
-  min_items_for_alpha: 3
