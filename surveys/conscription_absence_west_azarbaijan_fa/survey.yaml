@@ -9,9 +9,9 @@
 # absent (غایب); mostly 18-30; education mostly diploma, associate and
 # bachelor, diploma above all; employment mostly unemployed or part-time.
 # Researcher's answers (2026-10-24): Urmia only, no spread over other cities;
-# 87% urban, 13% rural; only absentees (the consent page, which also invites
-# exempt and discharged men, is being corrected); the absence question is
-# being made required.
+# 87% urban, 13% rural; only absentees. Both form fixes were live by
+# 2026-10-24 afternoon: the consent page now invites absentees only, and the
+# absence question is required (question ids unchanged, no re-extraction).
 # Target: 370 valid submissions. The researcher accepted the proposed age,
 # education, employment, marital and income distributions; the twelve
 # components match the researcher's own table (three main scales). Analysis
@@ -20,8 +20,8 @@
 # Pacing still to come. No personas until the user says so.
 #
 # Instrument, as read off the extracted schema (74 questions):
-#    7 demographics (age and absence months are digits-only text fields; the
-#      absence field was optional on 2026-10-24)            -> static_answers
+#    7 demographics (age and absence months are digits-only text fields;
+#      all required)                                        -> static_answers
 #   67 five-point agreement items, «خیلی موافقم» FIRST (high_first). Twelve
 #      components inferred from the item wording; the items of each block
 #      rotate through its components (21-37: peers / fear / war, and so on).
@@ -387,7 +387,7 @@ static_answers:
   - {name: employment, match: {question_id: "56223568"}, value: "{{ persona.demographics.employment }}", exclude_from_psychometrics: true}
   - {name: income, match: {question_id: "56223601"}, value: "{{ persona.demographics.income }}", exclude_from_psychometrics: true}
   - {name: residence_type, match: {question_id: "56223648"}, value: "{{ persona.demographics.residence_type }}", exclude_from_psychometrics: true}
-  # Digits only; optional on the form.
+  # Digits only; required since 2026-10-24.
   - {name: absence_months, match: {question_id: "56228308"}, value: "{{ persona.demographics.absence_months }}", exclude_from_psychometrics: true}
 
 skip: []
