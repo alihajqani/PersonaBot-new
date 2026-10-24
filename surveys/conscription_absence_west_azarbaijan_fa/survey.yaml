@@ -6,15 +6,18 @@
 # question per page, 75 pages incl. the consent page; no skip logic).
 #
 # Client brief (2026-10-24): every respondent is a man who has not served and is
-# absent (غایب); urban and rural; mostly 18-30; education mostly diploma,
-# associate and bachelor, diploma above all; employment mostly unemployed or
-# part-time; spread over the cities of West Azarbaijan province.
-# DRAFT: distributions below are proposals awaiting the researcher's answers
-# (open questions sent 2026-10-24). No personas until the user says so.
+# absent (غایب); mostly 18-30; education mostly diploma, associate and
+# bachelor, diploma above all; employment mostly unemployed or part-time.
+# Researcher's answers (2026-10-24): Urmia only, no spread over other cities;
+# 87% urban, 13% rural; only absentees (the consent page, which also invites
+# exempt and discharged men, is being corrected); the absence question is
+# being made required.
+# DRAFT: the other distributions are still proposals awaiting answers.
+# No personas until the user says so.
 #
 # Instrument, as read off the extracted schema (74 questions):
 #    7 demographics (age and absence months are digits-only text fields; the
-#      absence field is the only optional question)        -> static_answers
+#      absence field was optional on 2026-10-24)            -> static_answers
 #   67 five-point agreement items, «خیلی موافقم» FIRST (high_first). Twelve
 #      components inferred from the item wording; the items of each block
 #      rotate through its components (21-37: peers / fear / war, and so on).
@@ -35,9 +38,9 @@ form:
     start_gap_seconds: [60, 180]
 
 prompt:
-  role: "یک مرد مشمول ساکن استان آذربایجان غربی که به خدمت سربازی نرفته و غایب است"
+  role: "یک مرد مشمول ساکن ارومیه که به خدمت سربازی نرفته و غایب است"
   study_context: >-
-    پاسخ‌دهندگان این مطالعه مردانی از شهرها و روستاهای استان آذربایجان غربی هستند که
+    پاسخ‌دهندگان این مطالعه مردانی از شهر ارومیه و روستاهای اطراف آن هستند که
     به سن مشمولیت رسیده‌اند، به خدمت سربازی نرفته‌اند و الان غایب‌اند. بیشترشان جوان‌اند،
     دیپلم یا مدرک دانشگاهی پایه دارند و بیکارند یا کار پاره‌وقت و غیررسمی دارند.
     پرسش‌نامه می‌پرسد چه چیزهایی تمایل به رفتن به سربازی را کم کرده یا غیبت را ادامه داده
@@ -53,7 +56,7 @@ prompt:
   persona_rules:
     - "او مرد است و به خدمت نرفته؛ مدت غیبتش دقیقاً همان absence_months ماه است. سن، تحصیلات، اشتغال و درآمد را همان‌طور که در مشخصات آمده بیاور."
     - "غایب نمی‌تواند کار دولتی یا کار رسمی بیمه‌دار بگیرد و گواهینامه و گذرنامه هم نمی‌گیرد؛ کارش را با همین واقعیت بنویس (کار خانوادگی، روزمزد، فصلی، مغازه یا کارگاه، کشاورزی و دامداری در روستا)."
-    - "اگر residence_type «روستایی» است در یکی از روستاهای شهرستان county زندگی می‌کند؛ اگر «شهری» است در خود شهر."
+    - "اگر residence_type «شهری» است در یکی از محله‌های شهر ارومیه زندگی می‌کند؛ اگر «روستایی» است در یکی از روستاهای اطراف ارومیه."
     - "زبان مادری و فضای فرهنگی‌اش با ethnicity بخواند (ترکی آذربایجانی یا کردی)، ولی پاسخ‌ها و متن فارسی است."
     - "شدت هر دلیل را هم‌اندازه‌ی سطح‌های داده‌شده بنویس؛ کسی که سطح یک عامل برایش پایین است، آن عامل را دلیل غیبتش نمی‌داند."
   answer_rules:
@@ -185,53 +188,23 @@ population:
           dist: categorical
           choices: [["بیکار", 0.37], ["شاغل/پاره وقت", 0.37], ["شاغل/تمام وقت", 0.18], ["سایر", 0.08]]
 
-    # Counties of West Azarbaijan, weighted roughly by population (2016 census,
-    # rounded). PROPOSAL — the form itself names only Urmia (question 6).
-    - name: county
-      dist: categorical
-      choices:
-        - ["ارومیه", 0.32]
-        - ["خوی", 0.105]
-        - ["میاندوآب", 0.085]
-        - ["بوکان", 0.078]
-        - ["مهاباد", 0.072]
-        - ["سلماس", 0.06]
-        - ["پیرانشهر", 0.043]
-        - ["نقده", 0.039]
-        - ["سردشت", 0.036]
-        - ["ماکو", 0.028]
-        - ["شاهین‌دژ", 0.028]
-        - ["تکاب", 0.024]
-        - ["اشنویه", 0.022]
-        - ["شوط", 0.018]
-        - ["چایپاره", 0.014]
-        - ["چالدران", 0.014]
-        - ["پلدشت", 0.014]
-
-    # Form question 6 has exactly these two options. PROPOSAL: 60 / 40.
+    # Form question 6 («… در شهر ارومیه»), exactly its two options.
+    # Researcher, 2026-10-24: 87% urban, 13% rural.
     - name: residence_type
       dist: categorical
-      choices: [["شهری", 0.60], ["روستایی", 0.40]]
+      choices: [["شهری", 0.87], ["روستایی", 0.13]]
 
     # Not asked by the form; it shapes the persona's language and setting.
+    # Urmia is mostly Azerbaijani Turkish, with Kurdish villages around it.
     - name: ethnicity
       dist: conditional
       cases:
-        - when: "county == 'مهاباد' or county == 'بوکان' or county == 'سردشت' or county == 'پیرانشهر' or county == 'اشنویه'"
-          dist: categorical
-          choices: [["کرد", 0.95], ["ترک", 0.05]]
-        - when: "county == 'نقده' or county == 'چالدران'"
-          dist: categorical
-          choices: [["کرد", 0.55], ["ترک", 0.45]]
-        - when: "county == 'سلماس' or county == 'شاهین‌دژ' or county == 'تکاب' or county == 'پلدشت' or county == 'میاندوآب' or county == 'ماکو' or county == 'شوط'"
+        - when: "residence_type == 'روستایی'"
           dist: categorical
           choices: [["ترک", 0.65], ["کرد", 0.35]]
-        - when: "county == 'ارومیه'"
-          dist: categorical
-          choices: [["ترک", 0.77], ["کرد", 0.23]]
         - default: true
           dist: categorical
-          choices: [["ترک", 0.92], ["کرد", 0.08]]
+          choices: [["ترک", 0.80], ["کرد", 0.20]]
 
     - name: work_detail
       dist: conditional
@@ -242,7 +215,7 @@ population:
           choices: [["کمک بدون مزد در کار خانوادگی", 0.45], ["کار فصلی گاه‌به‌گاه", 0.35], ["آموزش فنی و حرفه‌ای یا آماده شدن برای کنکور", 0.20]]
         - when: "residence_type == 'روستایی'"
           dist: categorical
-          choices: [["کشاورزی روی زمین خانوادگی", 0.30], ["دامداری", 0.15], ["کارگر ساختمانی روزمزد", 0.20], ["کارگر باغ یا کار فصلی", 0.15], ["کارگر کارگاه یا مغازه در شهر نزدیک", 0.12], ["کولبری یا بار مرزی", 0.08]]
+          choices: [["کشاورزی روی زمین خانوادگی", 0.30], ["دامداری", 0.15], ["کارگر ساختمانی روزمزد", 0.20], ["کارگر باغ یا کار فصلی", 0.17], ["کارگر کارگاه یا مغازه در ارومیه", 0.18]]
         - default: true
           dist: categorical
           choices: [["فروشنده در مغازه", 0.20], ["کارگر ساختمانی روزمزد", 0.15], ["کارگر کارگاه تولیدی", 0.12], ["کار در مغازه یا کارگاه پدر", 0.12], ["پیک", 0.10], ["کار در کافه یا رستوران", 0.08], ["تعمیرکار یا شاگرد مکانیک", 0.08], ["کار آزاد اینترنتی یا فروش آنلاین", 0.07], ["نقاشی ساختمان یا کاشی‌کاری", 0.08]]
