@@ -83,7 +83,9 @@ _T_UPLOAD = 12
 _T_MATRIX = 14
 
 # --- selectors ---
-_START_BUTTON = 'button:has-text("شروع")'
+# The welcome button reads the author's `enter_text` («بزن بریم» on N9IuRpjz),
+# so its wrapper is the tell; «شروع», the default label, stays as a fallback.
+_START_BUTTON = 'div[class*="welcome_button_wrapper"] button, button:has-text("شروع")'
 _NEXT_BUTTON = 'button[aria-label="بعدی"]'
 _CONFIRM_BUTTON = 'button[aria-label="ادامه"]'
 # The real end-of-form button. `shared_submit__` is deliberately NOT here: the
@@ -222,7 +224,8 @@ _TAGGER = """
   return {
     signature: questions.map((q) => q.id).join(','),
     questions,
-    hasStart: buttons.some((b) => clean(b.innerText) === 'شروع'),
+    hasStart: buttons.some((b) => !!b.closest('div[class*="welcome_button_wrapper"]')
+                              || clean(b.innerText) === 'شروع'),
     hasSend: !!byClass(/shared_send_button__/),
     hasConfirm: !!confirm && !confirm.disabled,
     nextEnabled: !!next && !next.disabled,

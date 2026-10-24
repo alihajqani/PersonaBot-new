@@ -702,6 +702,46 @@ class TestSlowStart:
         assert not await porsline._click_start(page)
 
 
+# The welcome page of N9IuRpjz (2026-10-24), as rendered. Its button reads the
+# author's own `enter_text`, here «بزن بریم», and carries no class of its own.
+WELCOME_PAGE_HTML = (
+    '<div class="questionsList_question_pages_wrapper__0CO6w questionsList_welcome_page__OYq9Z">'
+    '<div><div class="welcome_welcome_page__j2UPr ">'
+    '<div class="welcome_welcome_button_wrapper__A_M2a welcome_bordered__iXb3F">'
+    '<button aria-busy="false" type="button" aria-live="polite"><span>بزن بریم</span></button>'
+    "</div></div></div></div>"
+)
+
+
+class TestWelcomeButton:
+    """The start button's label is whatever the author typed, not «شروع».
+
+    2026-10-24, N9IuRpjz: the welcome page offered only «بزن بریم», so the
+    extractor waited 45 s for a «شروع» that never came and gave up.
+    """
+
+    @pytest.mark.asyncio
+    async def test_a_relabelled_start_button_is_found_and_clicked(self, dom):
+        question = _intro("9", "", "سؤال") + '<input type="text">'
+        page = await dom(f'<div id="app">{WELCOME_PAGE_HTML}</div>')
+        await page.evaluate(
+            "(html) => { document.querySelector('button').onclick = () => {"
+            " document.getElementById('app').innerHTML = html; }; }",
+            question,
+        )
+
+        assert await porsline._click_start(page)
+
+    @pytest.mark.asyncio
+    async def test_the_welcome_button_is_never_the_end_button(self, dom):
+        page = await dom(WELCOME_PAGE_HTML)
+
+        state = await page.evaluate(_PROBE)
+
+        assert state["hasStart"] is True
+        assert state["hasSubmit"] is False
+
+
 class _Event:
     def __init__(self, method, url, status=None):
         self.method, self.url, self.status = method, url, status

@@ -11,6 +11,7 @@ import pytest
 
 from personabot.domain.models import QuestionType
 from personabot.errors import ExtractionError
+from personabot.providers import porsline_v2
 from personabot.providers.porsline_v2 import (
     PorslineV2Submitter,
     api_url_for,
@@ -153,3 +154,42 @@ def test_the_signed_stance_columns_match_exactly():
     columns = ["4-/3-", "2-/1-", "0", "1+/2+", "3+/4+"]
     assert PorslineV2Submitter._column_index("3+/4+", columns) == 4
     assert PorslineV2Submitter._column_index("0", columns) == 2
+
+
+@pytest.fixture
+async def dom():
+    """Serve a snippet of Porsline markup from a real browser page."""
+    playwright = pytest.importorskip("playwright.async_api")
+
+    async with playwright.async_playwright() as p:
+        try:
+            browser = await p.chromium.launch()
+        except playwright.Error as exc:  # browsers not installed
+            pytest.skip(f"chromium unavailable: {exc}")
+        page = await browser.new_page()
+
+        async def load(html: str):
+            await page.set_content(f"<body>{html}</body>")
+            return page
+
+        yield load
+        await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_a_relabelled_start_button_is_found_and_clicked(dom):
+    """The welcome button reads the author's `enter_text`, not «شروع» (N9IuRpjz)."""
+    welcome = (
+        '<div class="welcome_welcome_page__j2UPr ">'
+        '<div class="welcome_welcome_button_wrapper__A_M2a welcome_bordered__iXb3F">'
+        '<button type="button"><span>بزن بریم</span></button></div></div>'
+    )
+    question = '<div><label for="question-9">سؤال</label><input type="text"></div>'
+    page = await dom(f'<div id="app">{welcome}</div>')
+    await page.evaluate(
+        "(html) => { document.querySelector('button').onclick = () => {"
+        " document.getElementById('app').innerHTML = html; }; }",
+        question,
+    )
+
+    assert await porsline_v2._click_start(page)

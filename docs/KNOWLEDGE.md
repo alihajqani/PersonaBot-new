@@ -11,6 +11,11 @@ Format: **symptom** → cause → what the code does now (where).
 
 - **Extraction finds nothing** → no question exists until the welcome page's
   «شروع» is clicked → `prepare` clicks it and waits for a question.
+- **«Clicked «شروع» but no question ever rendered» after 45 s on a form that
+  loads fine** → the welcome button carries the author's `enter_text` («بزن
+  بریم»), not «شروع» → the start button is the one inside
+  `welcome_button_wrapper`; «شروع» is only a fallback (`_START_BUTTON`,
+  `isStart`; same in `porsline_v2`).
 - **Every question twice / half the clicks ignored** → clicks during the SPA
   transition are dropped → navigation waits for the visible question id to
   change and retries (`_navigate`, `_wait_for_change`).

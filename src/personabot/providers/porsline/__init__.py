@@ -109,7 +109,9 @@ log = get_logger(__name__)
 
 # --- selectors ---
 _QUESTION_BOX = 'div[class*="classic_question_wrapper__"]'
-_START_BUTTON = 'button:has-text("شروع")'
+# The welcome button reads the author's `enter_text` («بزن بریم» on N9IuRpjz),
+# so its wrapper is the tell; «شروع», the default label, stays as a fallback.
+_START_BUTTON = 'div[class*="welcome_button_wrapper"] button, button:has-text("شروع")'
 _STATEMENT_BUTTON = 'button[class*="statement_button"], button:has-text("ادامه")'
 _NEXT_BUTTON = 'button[aria-label="بعدی"]'
 
@@ -191,7 +193,10 @@ _HELPERS = """
   // button at the foot of the section, reading «شروع» *and* carrying
   // `shared_submit__`, so the class tier reported it as the send button 30
   // pages before the end.
-  const isStart = (b) => clean(b.innerText) === 'شروع'
+  // The welcome button's label is the author's own text, so its wrapper
+  // identifies it first; the label covers forms that keep the default.
+  const isStart = (b) => !!b.closest('div[class*="welcome_button_wrapper"]')
+                      || clean(b.innerText) === 'شروع'
                       || clean(b.getAttribute('aria-label')) === 'شروع';
   // A button nested inside a group's own wrapper belongs to that group, not to
   // the form — this keeps a survey that relabels its group confirm button from

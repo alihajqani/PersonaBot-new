@@ -45,6 +45,10 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
   once with «Clicked «شروع» but no question ever rendered» — the SPA can sit on
   its loader after navigation goes idle (11 of 22 sessions on a busy server).
   The start now waits up to 45 s for the welcome page or a question.
+- **Porsline: a welcome button that does not read «شروع»** was never found,
+  so extraction and every submission gave up after 45 s. Its label is the
+  author's own text («بزن بریم» on N9IuRpjz); both Porsline providers now find
+  it by its `welcome_button_wrapper`, with «شروع» kept as a fallback.
 - **Porsline: a submission nobody confirmed was retried.** Every same-origin
   write is now tracked; after «ارسال» a request that left the browser and was
   never answered within 240 s makes the outcome *uncertain*
