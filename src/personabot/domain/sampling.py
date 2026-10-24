@@ -74,7 +74,9 @@ def draw_traits(
             loading * factors[factor]
             for factor, loading in dimension.loadings.items()
         )
-        traits[name] = round(common + uniqueness * rng.gauss(0.0, 1.0), 3)
+        traits[name] = round(
+            dimension.mean + common + uniqueness * rng.gauss(0.0, 1.0), 3
+        )
     return traits
 
 

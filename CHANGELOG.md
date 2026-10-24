@@ -31,6 +31,10 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
   probability `p` (honouring `order`; static answers untouched; off by
   default). A model answering a construct in one request keeps its items on one
   option, giving alphas of 0.95+ that no prompt wording brought down.
+- **`latent_model.dimensions.<name>.mean`** (-2 to 2, default 0): shifts one
+  trait by that many SDs of the reference population, so one construct can
+  draw more agreement than another while variances and correlations stay as
+  designed. `validate` prints the means under the correlation matrix.
 - Scales take `order: [low, …, high]` for forms that list options out of order
   («هرگز» last); it overrides `coding`, and `validate` names any option of the
   scale's questions it does not list.

@@ -239,10 +239,15 @@ class VariableSpec(_Base):
 class DimensionSpec(_Base):
     loadings: dict[str, float]
     label: str = ""
+    # Where this trait sits relative to the others, in SDs of the reference
+    # population the bands describe. Shifts the trait without touching its
+    # variance or its correlations, so one construct can draw more agreement
+    # than another.
+    mean: float = Field(default=0.0, ge=-2.0, le=2.0)
 
 
 class LatentModelSpec(_Base):
-    """A factor model: ``theta = L·f + u·e``, with ``f ~ N(0, I)``.
+    """A factor model: ``theta = mean + L·f + u·e``, with ``f ~ N(0, I)``.
 
     Squared loadings must sum to < 1 so uniqueness ``u = sqrt(1 - sum)`` is real
     and every trait has unit variance. That constraint is what makes the implied

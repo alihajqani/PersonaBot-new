@@ -289,6 +289,9 @@ def _validate_config(args: argparse.Namespace, workspace: Workspace) -> int:
     for a in names:
         row = "".join(f"{model.implied_correlation(a, b):>10.2f}" for b in names)
         print(f"    {a:26s}{row}")
+    if any(model.dimensions[n].mean for n in names):
+        row = "".join(f"{model.dimensions[n].mean:>+10.2f}" for n in names)
+        print(f"    {'mean':26s}{row}")
 
     schema_path = args.schema or workspace.schema_file
     if not Path(schema_path).is_file():

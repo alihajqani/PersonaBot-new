@@ -475,12 +475,15 @@ gradually instead of in the same second. Throughput becomes roughly
 population:
   seed: null                        # default seed for phase 2
 
-  latent_model:                     # theta = L·f + u·e, f ~ N(0, I), u = sqrt(1 - ΣL²)
+  latent_model:                     # theta = mean + L·f + u·e, f ~ N(0, I), u = sqrt(1 - ΣL²)
     common_factors: [G, S]
     dimensions:
       job_stress:
         loadings: {G: 0.70, S: -0.20}   # squared loadings must sum to < 1
         label: "فشار کاری"              # the only thing the LLM sees, with a band word
+        mean: 0.3                       # optional, -2..2 (default 0): this trait sits 0.3 SD
+                                        # above the reference the bands describe; variance
+                                        # and correlations are unchanged
 
   bands:                            # z-score cut points -> words (len(labels) = len(cuts)+1)
     cuts:   [-1.5, -0.9, -0.35, 0.35, 0.9, 1.5]

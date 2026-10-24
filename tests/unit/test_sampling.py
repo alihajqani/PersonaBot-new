@@ -13,9 +13,15 @@ from collections import Counter
 
 import pytest
 
-from personabot.domain.sampling import PopulationSampler, band_for, draw_value
+from personabot.domain.sampling import PopulationSampler, band_for, draw_traits, draw_value
 from personabot.errors import ConfigError
-from personabot.survey.spec import CategoricalDist, DerivedDist, NormalDist
+from personabot.survey.spec import (
+    CategoricalDist,
+    DerivedDist,
+    DimensionSpec,
+    LatentModelSpec,
+    NormalDist,
+)
 
 # Monte-Carlo sample large enough that a 0.02 tolerance is meaningful.
 N = 20_000
@@ -63,6 +69,28 @@ class TestFactorModel:
         model = spec.population.latent_model
         for dimension in model.dimensions:
             assert model.implied_correlation(dimension, dimension) == 1.0
+
+    def test_mean_shifts_a_trait_and_nothing_else(self):
+        model = LatentModelSpec(
+            common_factors=["G"],
+            dimensions={
+                "high": DimensionSpec(loadings={"G": 0.6}, mean=0.5),
+                "plain": DimensionSpec(loadings={"G": 0.6}),
+            },
+        )
+        rng = random.Random(SEED)
+        draws = [draw_traits(rng, model) for _ in range(N)]
+        high = [d["high"] for d in draws]
+        plain = [d["plain"] for d in draws]
+        mean = sum(high) / N
+        assert mean == pytest.approx(0.5, abs=0.03)
+        assert sum((v - mean) ** 2 for v in high) / (N - 1) == pytest.approx(1.0, abs=0.05)
+        assert sum(plain) / N == pytest.approx(0.0, abs=0.03)
+        assert correlation(high, plain) == pytest.approx(0.36, abs=0.02)
+
+    def test_mean_is_bounded(self):
+        with pytest.raises(ValueError):
+            DimensionSpec(loadings={"G": 0.5}, mean=3.0)
 
 
 class TestBands:
