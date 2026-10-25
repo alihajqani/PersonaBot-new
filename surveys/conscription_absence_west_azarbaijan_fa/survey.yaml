@@ -36,10 +36,10 @@ form:
   url: https://survey.porsline.ir/s/vWqsTndw
   # One question per page: above the question count (74 + consent page).
   max_pages: 400
-  # The consent page promises 8-10 minutes. Placeholder: the client will
-  # give the pacing later.
+  # 2026-10-25, user: about 4 forms in flight (CONCURRENT_SUBMISSIONS=4),
+  # each lasting 10-13 minutes.
   pacing:
-    duration_minutes: [8, 12]
+    duration_minutes: [10, 13]
     start_gap_seconds: [60, 180]
 
 prompt:
