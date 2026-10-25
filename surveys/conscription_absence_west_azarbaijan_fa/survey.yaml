@@ -305,9 +305,19 @@ population:
       dist: derived
       expr: "max(1, (age - (20 if education == 'کاردانی' else 22 if education == 'کارشناسی' else 24 if education == 'کارشناسی ارشد' else 18)) * 12 + randint(1, 11))"
       persist: false
-    - name: absence_raw
+    - name: absence_uncapped
       dist: derived
       expr: "max(1, round(liable_months * clamp(0.55 + 0.4 * absence_drive + uniform(-0.1, 0.1), 0.05, 1.0)))"
+      persist: false
+    # Researcher, 2026-10-25: no very long absences (outliers). Up to 48
+    # months unchanged; above that growth slows (+12 months per doubling of
+    # 1 + excess/24), so the longest is ~96 instead of ~330. Order is kept.
+    # Offline check for the next 270 joined to the 94 sent: boxplot outliers
+    # ~21 -> ~3.5 (only the 138-156 already sent), skew 2.0 -> 1.0, r with
+    # the traits 0.32/0.24 -> 0.36/0.28 (key/rest).
+    - name: absence_raw
+      dist: derived
+      expr: "absence_uncapped if absence_uncapped <= 48 else round(48 + 12 * log(1 + (absence_uncapped - 48) / 24) / log(2))"
       persist: false
     # People round long durations: half of those over two years to whole
     # years, a third of those over six months to half-years — never past the
