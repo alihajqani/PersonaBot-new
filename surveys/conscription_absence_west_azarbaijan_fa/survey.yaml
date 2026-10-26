@@ -174,9 +174,13 @@ population:
     # absence months 0.28-0.30 for the seven, 0.20-0.24 for the rest; in 200
     # samples of 370 every one is significant (bivariate) 98-100% of the time;
     # in one regression on all twelve, the seven 48-71%, the rest 6-9%.
+    # 2026-10-26: in the first 194 personas the drawn injustice trait happened
+    # to track absence at only 0.24 (design 0.37; score~trait 0.84, so not the
+    # model). Its weight 1.05 -> 1.8 for the remaining ~170 lifts it to ~0.42
+    # there, ~0.33 over the final sample; other key traits 0.36 -> 0.34.
     - name: absence_drive
       dist: derived
-      expr: "(1.2 * z.garrison_facilities + 1.1 * z.economic_reasons + z.fear_of_military + z.war_and_security + 0.9 * z.social_image + 1.05 * z.exemption_injustice + 1.15 * z.punishment_severity + 0.05 * z.organizational_climate + 0.05 * z.peer_influence + 0.05 * z.family_role + 0.1 * z.legal_information + 0.1 * z.administrative_burden - 1.433) / 4.55"
+      expr: "(1.2 * z.garrison_facilities + 1.1 * z.economic_reasons + z.fear_of_military + z.war_and_security + 0.9 * z.social_image + 1.8 * z.exemption_injustice + 1.15 * z.punishment_severity + 0.05 * z.organizational_climate + 0.05 * z.peer_influence + 0.05 * z.family_role + 0.1 * z.legal_information + 0.1 * z.administrative_burden - 1.657) / 5.04"
       persist: false
 
     # Mostly 18-30 (~84%), a tail to 45. Men with weaker reasons settle their
