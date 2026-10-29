@@ -1,308 +1,268 @@
 # =============================================================================
-# PersonaBot survey template — `personabot new-survey <id>` copies this folder.
+# Client: Boys10-15 — boys aged 10-15 in Qom, social media and emotion
+# Live form: https://survey.porsline.ir/s/iZCmRgVi (Porsline classic, one
+# question per page, every question required, no skip logic).
 #
-# This file — plus, only if you need them, template overrides in ./prompts/ —
-# is ALL you change to run a new questionnaire. No Python, no repo copy, and
-# nothing in .env except, once, your API keys.
+# Client brief (user, 2026-10-29): 80 boys aged 10-15; mostly 13-15, no need
+# for a normal age curve (the form only offers 11-15); city Qom; school type
+# does not matter. First batch: 40 personas, submitted 5 at a time with no
+# pacing as soon as each answer set exists.
 #
-# Workflow for a new survey (README.md, section 7; every key: section 9):
-#   1. make new-survey NAME=<id>            # copies this folder
-#   2. set form.provider and form.url below
-#   3. make schema   SURVEY=<id>             # writes ./form_schema.json
-#   4. make inspect  SURVEY=<id> ARGS="--full --ids"
-#   5. edit population / scales / constructs / static_answers / prompt
-#   6. make validate SURVEY=<id>             # must report full coverage
-#   7. make run-all  SURVEY=<id> PHASES=2,3 NUM_PERSONAS=3   # smoke test
-#   8. make analyze  SURVEY=<id>             # read it before submitting
-#
-# Everything below is generic: two constructs, a two-factor model, a neutral
-# population. For complete worked examples, read any folder under surveys/.
+# Instrument, as read off the extracted schema (71 questions):
+#    2 gender (دختر/پسر), age (11-15 سال)                -> static_answers
+#   10 FoMO (Przybylski), 5-pt agree, low_first           -> fomo
+#   10 ERQ (Gross & John), 7-pt «کاملاً موافق» FIRST      -> reappraisal, suppression
+#      (the form titles it «راهبردهای تنظیم شناختی هیجان»; item 10, 49702368,
+#      reads «منفی بیشتری» — a translation error for «کمتری»; answered as the
+#      reappraisal item it is scored as)
+#   29 SMAS-SF (Şahin 2018), 5-pt agree, low_first        -> four sma_* subscales
+#   20 CFI (Dennis & Vander Wal), 7-pt «کاملاً موافقم» FIRST -> cf_alternatives, cf_control
+#      (titled «انعطاف‌پذیری روان شناختی»; control items 2,4,7,9,11,17 reverse)
 # =============================================================================
 version: 2
 id: boys10_15
-locale: fa                        # picks prompts/base/fa unless prompt.base says otherwise
-title: "عنوان پرسش‌نامه"
+locale: fa
+title: "ترس از دست دادن، تنظیم هیجان، اعتیاد به شبکه‌های اجتماعی و انعطاف‌پذیری شناختی"
 
-# -----------------------------------------------------------------------------
-# 0. FORM — where the questionnaire lives. Survey data, not deployment data:
-#    this URL wins over BASE_FORM_URL in .env.
-# -----------------------------------------------------------------------------
 form:
-  provider: porsline              # porsline | porsline_v2 | porsa | google_forms | avalform | digisurvey
+  provider: porsline
   url: https://survey.porsline.ir/s/iZCmRgVi
-  # Porsline shows one question per page: this must exceed the QUESTION count.
+  # One question per page: above the question count (71 + 6 statement pages).
   max_pages: 400
-  # Optional human pacing for phase 4 (README.md, `form`):
-  # pacing:
-  #   duration_minutes: [10, 13]     # each submission takes this long
-  #   start_gap_seconds: [60, 120]   # sessions open this far apart
+  # No pacing: the user asked for 5 at once with no delay (2026-10-29).
 
-# -----------------------------------------------------------------------------
-# PROMPT — the survey-specific wording the base prompt pack reads. Most forms
-# need nothing more than this block; override templates in ./prompts/ only when
-# it is not enough (README.md, section 10 "Prompts").
-# -----------------------------------------------------------------------------
 prompt:
-  # Completes «… در نقش ___ پاسخ می‌دهی».
-  role: "یک فرد مشخص"
-  # Who the population is and what the study is about, for the persona writer.
+  role: "یک پسر نوجوان دانش‌آموز در قم"
   study_context: >-
-    پاسخ‌دهندگان این مطالعه بزرگسالان ایرانی هستند. پرسش‌نامه درباره‌ی …
-    است. این‌ها را به شکل تجربه‌ی زیسته‌ی روزمره بنویس.
-  # `details` sections the persona writer must produce (2-3 sentences each).
-  # Omit to use the base pack's generic four.
+    پاسخ‌دهندگان این مطالعه پسرهای ۱۱ تا ۱۵ ساله‌ی دانش‌آموز در شهر قم هستند، بیشترشان
+    ۱۳ تا ۱۵ ساله و در دوره‌ی اول متوسطه. بیشترشان با پدر و مادر و خواهر و برادرشان
+    زندگی می‌کنند. بزرگ‌ترها معمولاً گوشی خودشان را دارند و کوچک‌ترها بیشتر با گوشی
+    پدر یا مادرشان یا با تبلت کار می‌کنند. پرسش‌نامه می‌پرسد چقدر از جا ماندن از کارها و
+    خبرهای دوستانشان می‌ترسند، با احساس‌هایشان چه می‌کنند (فکرشان را عوض می‌کنند یا
+    احساسشان را بروز نمی‌دهند)، چقدر به شبکه‌های اجتماعی مثل اینستاگرام، تلگرام،
+    واتساپ، روبیکا، ایتا و گروه‌های کلاسی وابسته‌اند، و در موقعیت‌های سخت چقدر
+    می‌توانند راه‌های مختلف را ببینند و احساس کنترل داشته باشند. بیشترشان نوجوان‌های
+    معمولی‌اند که روزی یکی دو ساعت با گوشی سرگرم‌اند و گاهی سرش با خانواده بحث
+    می‌کنند؛ گروه کوچک‌تری خیلی درگیر گوشی و شبکه‌های اجتماعی‌اند. این‌ها را به شکل
+    زندگی روزمره‌ی یک پسر نوجوان قمی بنویس.
   persona_sections:
-    daily_life: "زندگی روزمره: خانه، کار یا تحصیل، و آدم‌های دور و برش."
-    inner_world: "حال‌وهوای درونی‌اش و اینکه صفت‌های بالا در زندگی‌اش چطور دیده می‌شوند."
-  # Extra fidelity rules for the persona writer (bullets).
-  persona_rules: []
-  # Extra answering rules, appended after the base pack's ten.
-  answer_rules: []
-  # Framing the form shows before a scenario's text (between-subjects designs).
+    daily_life: "زندگی روزمره‌اش: پایه و مدرسه، خانواده و محله‌اش در قم، درس و تکلیف، ورزش، بازی و سرگرمی‌هایش."
+    phone_and_social: "گوشی و شبکه‌های اجتماعی: گوشی خودش را دارد یا نه، از کدام برنامه‌ها و گروه‌ها استفاده می‌کند، روزی چقدر، قانون‌های خانه درباره‌ی گوشی، و اینکه دور بودن از گوشی چه حسی به او می‌دهد."
+    friends_and_feelings: "دوستان و احساس‌هایش: رفیق‌هایش در مدرسه و فضای مجازی، چقدر نگران جا ماندن از کارها و خبرهای آن‌هاست، و وقتی ناراحت، عصبانی یا خوشحال است احساسش را نشان می‌دهد یا پنهان می‌کند و آیا می‌تواند فکرش را عوض کند تا حالش بهتر شود."
+    hard_situations: "وقتی کاری سخت می‌شود یا مشکلی پیش می‌آید معمولاً چه می‌کند: دست‌پاچه می‌شود یا راه‌های مختلف را امتحان می‌کند، از دید بقیه هم نگاه می‌کند، و چقدر حس می‌کند می‌تواند اوضاع را درست کند."
+  persona_rules:
+    - "او پسر است و دانش‌آموز در قم؛ سن و پایه‌اش را همان‌طور که در مشخصات آمده بیاور."
+    - "زبان و دغدغه‌هایش باید به یک نوجوان هم‌سن او بخورد، نه یک آدم بزرگسال."
+    - "شدت هر ویژگی را دقیقاً هم‌اندازه‌ی سطح‌های داده‌شده بنویس. سطح «متوسط» یعنی یک نوجوان معمولی؛ وابستگی شدید به گوشی یا ناتوانی جدی در کنار آمدن با سختی‌ها را فقط برای «بالا» و «خیلی بالا» بنویس."
+    - "بیماری جسمی جدی یا تشخیص روان‌پزشکی به او اضافه نکن."
+  answer_rules:
+    - >-
+      سطح‌هایی که برایت نوشته شده نسبت به پسرهای هم‌سن تو در قم است، نه نسبت به وسط
+      فهرست گزینه‌ها. برای هر بخش راهنمای همان بخش را به کار ببر.
+    - >-
+      ترس از جا ماندن و همه‌ی بخش‌های شبکه‌های اجتماعی (پنج گزینه از «کاملاً مخالفم» تا
+      «کاملاً موافقم»؛ گزینه‌ی وسط «نظری ندارم» یا «نه موافقم و نه مخالف» است):
+      «خیلی پایین» و «پایین»: بیشتر «کاملاً مخالفم» و «مخالفم».
+      «کمی پایین»: بیشتر «مخالفم»، و گاهی گزینه‌ی وسط.
+      «متوسط»: بیشتر «مخالفم» و گزینه‌ی وسط، و گاهی «موافقم».
+      «کمی بالا»: بیشتر گزینه‌ی وسط و «موافقم».
+      «بالا» و «خیلی بالا»: بیشتر «موافقم» و «کاملاً موافقم».
+    - >-
+      بخش‌های تغییر فکر، پنهان کردن هیجان، دیدن راه‌های مختلف و کنترل در موقعیت‌های سخت
+      هفت گزینه دارند که از «کاملاً موافق» شروع می‌شوند و به «کاملاً مخالف» می‌رسند؛ گزینه
+      را با معنایش انتخاب کن، نه با جایش در فهرست.
+      «خیلی پایین» و «پایین»: بیشتر «مخالفم» یا «بسیار مخالف» و «کمی مخالفم» یا «اندکی مخالف».
+      «کمی پایین»: بیشتر «کمی مخالفم» یا «اندکی مخالف» و گزینه‌ی وسط («نظری ندارم» یا «خنثی»).
+      «متوسط»: بیشتر گزینه‌ی وسط و «کمی موافقم» یا «اندکی موافق».
+      «کمی بالا»: بیشتر «کمی موافقم» یا «اندکی موافق» و «موافقم» یا «بسیار موافق».
+      «بالا» و «خیلی بالا»: بیشتر «موافقم» یا «بسیار موافق» و «کاملاً موافق».
+      جمله‌های [معکوس] برعکس‌اند: سطح بالای کنترل یعنی با آن‌ها مخالفی.
+    - >-
+      جمله‌ی «وقتی می‌خواهم هیجان منفی بیشتری را احساس کنم فکرم را در رابطه با آن موقعیت
+      تغییر می‌دهم» اشتباه تایپی دارد و منظورش «هیجان منفی کمتری» است؛ آن را مثل بقیه‌ی
+      جمله‌های تغییر فکر جواب بده.
+    - >-
+      نوجوان واقعی یکدست جواب نمی‌دهد. هر گویه را جداگانه بسنج و همه‌ی گویه‌های یک بخش را
+      با یک گزینه جواب نده؛ معمولاً در هر بخش دو یا سه گزینه‌ی مختلف انتخاب می‌کنی.
   scenario_preamble: ""
 
 # -----------------------------------------------------------------------------
-# 1. POPULATION — who your synthetic respondents are.
-# -----------------------------------------------------------------------------
 population:
-  seed: null                      # set an integer to make a run reproducible
+  seed: null
 
-  # A factor model. Latent traits are drawn as
-  #     theta = L·f + u·e ,  f ~ N(0, I) ,  u = sqrt(1 - sum(L^2))
-  # so every trait has unit variance and the implied covariance is valid by
-  # construction. CONSTRAINT: squared loadings must sum to < 1 per dimension.
-  # `validate-config` prints the implied correlation matrix — read it, it is the
-  # cheapest sanity check you have on the psychometrics.
+  # No model from the researcher; directions and sizes from the adolescent
+  # literature. Sources: K (cognitive flexibility / regulation capacity),
+  # X (suppression), F (fear of missing out), M (what social media addiction
+  # shares beyond FoMO). Implied correlations (validate-config prints them):
+  #   FoMO ~ SMA subscales 0.43-0.50, CF ~ SMA -0.11 to -0.25, suppression ~
+  #   FoMO/SMA 0.1-0.2, reappraisal ~ CF alternatives 0.38, SMA subscales
+  #   with each other 0.5-0.7 (information the loosest).
   latent_model:
-    common_factors: [G, S]        # any number of factors, any names
+    common_factors: [K, X, F, M]
     dimensions:
-      trait_one:
-        loadings: {G: 0.70, S: -0.20}
-        label: "Trait one (describe it as the respondent would experience it)"
-      trait_two:
-        loadings: {G: 0.55, S: 0.40}
-        label: "Trait two"
+      cf_alternatives:
+        loadings: {K: 0.75}
+        label: "دیدن راه‌های مختلف: در موقعیت‌های سخت از زاویه‌های گوناگون و از دید دیگران نگاه کردن و چند راه‌حل را سنجیدن"
+      cf_control:
+        loadings: {K: 0.55}
+        label: "حس کنترل در موقعیت‌های سخت: دست‌پاچه نشدن، دانستن اینکه چه باید کرد و باور به اینکه می‌تواند اوضاع را تغییر دهد"
+      reappraisal:
+        loadings: {K: 0.50}
+        label: "تغییر فکر برای تنظیم احساس: عوض کردن طرز فکرش درباره‌ی یک موقعیت تا حالش بهتر شود یا آرام بماند"
+      suppression:
+        loadings: {K: -0.15, X: 0.80}
+        label: "پنهان کردن هیجان: بروز ندادن احساس‌هایش، چه خوشحالی چه ناراحتی و عصبانیت"
+      fomo:
+        loadings: {K: -0.30, X: 0.20, F: 0.85}
+        label: "ترس از جا ماندن: نگرانی از اینکه دوستان بدون او خوش بگذرانند یا خبرها و تجربه‌هایی داشته باشند که او ندارد"
+      sma_tolerance:
+        loadings: {K: -0.28, X: 0.05, F: 0.45, M: 0.65}
+        label: "کشش به شبکه‌های اجتماعی: علاقه‌ی زیاد به سر زدن به آن‌ها، دنبال اینترنت گشتن، و فرار از دنیای واقعی به آن‌ها"
+      sma_communication:
+        loadings: {K: -0.28, X: 0.15, F: 0.40, M: 0.60}
+        label: "ترجیح ارتباط مجازی: دوستی و حرف زدن در فضای مجازی را به ارتباط رودررو و بیرون رفتن ترجیح دادن"
+      sma_problem:
+        loadings: {K: -0.33, X: 0.10, F: 0.45, M: 0.65}
+        label: "دردسرهای استفاده از شبکه‌های اجتماعی: عقب افتادن تکلیف‌ها، بحث با خانواده، حال بد دور از گوشی و غرق شدن در آن"
+      sma_information:
+        loadings: {K: -0.15, F: 0.45, M: 0.45}
+        label: "دنبال کردن خبرها در شبکه‌های اجتماعی: باخبر ماندن از اتفاق‌ها، گروه‌ها، تکلیف‌ها و کارهای فامیل و آشناها"
 
-  # z-scores become words. Only words ever reach the model — handing it numbers
-  # invites it to reverse-engineer a target instead of answering in character.
   bands:
     cuts:   [-1.5, -0.9, -0.35, 0.35, 0.9, 1.5]
-    labels: ["خیلی پایین", "پایین", "کمی پایین", "متوسط",
-             "کمی بالا", "بالا", "خیلی بالا"]
+    labels: ["خیلی پایین", "پایین", "کمی پایین", "متوسط", "کمی بالا", "بالا", "خیلی بالا"]
 
-  # Method variance: without it, answers become a deterministic function of the
-  # trait, which is the main reason naive LLM survey data shows inflated alpha.
   response_style:
     acquiescence:     {dist: normal, mu: 0.0, sigma: 0.40}
     extreme_response: {dist: normal, mu: 0.0, sigma: 0.40}
-    careless:         {dist: bernoulli, p: 0.04}
+    careless:         {dist: bernoulli, p: 0.05}
 
-  # Drawn in declaration order. A variable may reference any earlier variable by
-  # name, and any trait z-score as `z.<dimension>`.
-  #
-  # Available distributions:
-  #   constant     value
-  #   uniform_int  low, high
-  #   categorical  choices: [[label, weight], ...]        (weights normalized)
-  #   normal       mu, sigma, [round: int], [clip: [lo, hi]],
-  #                [on_out_of_range: resample|clip]
-  #   derived      expr
-  #   bernoulli    p, [labels: {"true": ..., "false": ...}]
-  #   conditional  cases: [{when: expr, <dist>}, ..., {default: true, <dist>}]
-  #
-  # Expressions are sandboxed: arithmetic, comparisons, and
-  # min max abs round int float clamp sigmoid exp log sqrt floor ceil
-  # randint uniform gauss. No imports, no attribute access, no eval.
   demographics:
+    - {name: gender, dist: constant, value: "پسر"}
+    # Mostly 13-15 (user, 2026-10-29); the form offers 11-15 only.
     - name: age
-      dist: uniform_int
-      low: 18
-      high: 75
-
-    - name: gender
       dist: categorical
-      choices: [["female", 0.5], ["male", 0.5]]
+      choices: [[11, 0.07], [12, 0.11], [13, 0.26], [14, 0.28], [15, 0.28]]
+    # Not asked by the form; it shapes the persona. Age on the day of the
+    # survey, so each age spans two grades.
+    - name: grade
+      dist: conditional
+      cases:
+        - when: "age == 11"
+          dist: categorical
+          choices: [["پنجم دبستان", 0.45], ["ششم دبستان", 0.55]]
+        - when: "age == 12"
+          dist: categorical
+          choices: [["ششم دبستان", 0.45], ["هفتم", 0.55]]
+        - when: "age == 13"
+          dist: categorical
+          choices: [["هفتم", 0.45], ["هشتم", 0.55]]
+        - when: "age == 14"
+          dist: categorical
+          choices: [["هشتم", 0.45], ["نهم", 0.55]]
+        - default: true
+          dist: categorical
+          choices: [["نهم", 0.50], ["دهم", 0.50]]
+    - name: own_phone
+      dist: conditional
+      cases:
+        - when: "age <= 12"
+          dist: categorical
+          choices: [["گوشی خودش را دارد", 0.45], ["با گوشی پدر یا مادرش یا تبلت خانه کار می‌کند", 0.55]]
+        - default: true
+          dist: categorical
+          choices: [["گوشی خودش را دارد", 0.85], ["با گوشی پدر یا مادرش کار می‌کند", 0.15]]
 
-    - name: education_level
-      dist: categorical
-      choices: [["secondary", 0.4], ["undergraduate", 0.4], ["postgraduate", 0.2]]
-
-    # An intermediate value: used by later expressions, kept out of the record.
-    - name: years_of_experience_raw
-      dist: normal
-      mu: 12
-      sigma: 6
-      round: int
-      clip: [0, "max(0, age - 18)"]     # bounds may be expressions
-      on_out_of_range: resample          # `clip` piles mass onto the boundary
-      persist: false
-
-    - {name: years_of_experience, dist: derived, expr: "max(0, years_of_experience_raw)"}
-
-    # Trait-informed. `z.<dimension>` is the sampled z-score.
-    - name: reports_difficulty
-      dist: bernoulli
-      p: "clamp(0.15 + 0.20 * sigmoid(-z.trait_one), 0.05, 0.60)"
-      labels: {"true": "yes", "false": "no"}
-
-  # Facts the model must NOT invent. Bind these to questions in `static_answers`
-  # so arithmetic stays deterministic instead of being left to the LLM.
-  derived_fields:
-    - {name: household_size, dist: uniform_int, low: 1, high: 6}
-
-# -----------------------------------------------------------------------------
-# 2. SCHEMA INTERPRETATION — how questions map onto the model.
-# -----------------------------------------------------------------------------
-# MATCHER DSL (used by scales, constructs, static_answers, skip, reverse_when):
-#
-#   leaves      question_id, question_id_in, type, text_matches (regex),
-#               text_contains_any, text_contains_all, options_equal,
-#               options_include_any, options_include_all, options_regex,
-#               option_count ({min, max}), scale, always, never
-#   combinators all, any, not
-#
-# Text is normalized on both sides before comparison, so a spec written with one
-# Unicode variant still matches a schema extracted with another.
-
-# A scale is a RESPONSE FORMAT plus the direction its options run in.
-# `coding` drives ordinal scoring:
-#   low_first  -> index 0 is the low end  (score = index + 1)
-#   high_first -> index 0 is the high end (score = K - index)
-# Declare this per scale: two scales in one instrument can share option strings
-# with opposite meanings. A form that lists options out of order («هرگز» last)
-# takes `order: [low, …, high]` instead, which overrides `coding`.
-scales:
-  - name: agreement5
-    match:
-      options_equal: ["کاملاً مخالفم", "مخالفم", "نظری ندارم",
-                      "موافقم", "کاملاً موافقم"]
-    coding: low_first
-
-  - name: frequency5
-    match:
-      options_equal: ["هرگز", "به ندرت", "گاهی", "اغلب", "همیشه"]
-    coding: low_first
-
-# Constructs are evaluated IN ORDER, first match wins — so list narrower rules
-# first. That ordering is also how you split one scale into two poles.
-#
-# There is deliberately NO catch-all rule. A question matching nothing is a
-# coverage ERROR, not a silent fallback. That check is the single most valuable
-# guard in this file: without it, a stale rule collapses the whole instrument
-# into one bucket and the pipeline still reports success.
-constructs:
-  - key: construct_one
-    label: "Construct one"
-    traits: [trait_one]
-    match: {scale: agreement5}
-    # Items whose high end means a LOW level of the trait — negatively worded
-    # items, complaints, symptoms. Tagged for the model, and used by the
-    # analysis harness as the single source of truth for reverse keying.
-    # Uncomment and list the ids once you know which items are reversed.
-    # An empty list is rejected, because it is nearly always a typo; use
-    # `{never: true}` if you want to state explicitly that none are reversed.
-    #
-    # reverse_when:
-    #   question_id_in: ["12345", "12346"]
-
-  - key: construct_two
-    label: "Construct two"
-    traits: [trait_two]
-    match: {scale: frequency5}
-
-# Answered from the persona record, never by the LLM. Ordered, first match wins.
-# A question bound here is excluded from every construct chunk, so nothing is
-# answered twice. Values are Jinja2 over `persona`.
 static_answers:
-  - name: age
-    match: {all: [{type: TEXT_INPUT}, {text_matches: "سن"}]}
-    value: "{{ persona.demographics.age }}"
-
-  - name: household
-    match: {all: [{type: TEXT_INPUT}, {text_matches: "تعداد اعضای خانوار"}]}
-    value: "{{ persona.derived.household_size }}"
-
-  # Instruction blocks some extractors report as fillable fields.
-  # `exclude_from_psychometrics` keeps them out of reliability statistics.
-  # - name: instructions
-  #   match: {question_id_in: ["12345"]}
-  #   value: "read"
-  #   exclude_from_psychometrics: true
-
-# Questions to exclude from generation AND from the completeness denominator.
-skip: []
+  - {name: gender, match: {question_id: "49700573"}, value: "{{ persona.demographics.gender }}", exclude_from_psychometrics: true}
+  - {name: age, match: {question_id: "49700585"}, value: "{{ persona.demographics.age }} سال", exclude_from_psychometrics: true}
 
 # -----------------------------------------------------------------------------
-# 3. ANSWERING POLICY
+scales:
+  - name: fomo5
+    match: {options_equal: ["کاملاً مخالفم", "مخالفم", "نه موافقم و نه مخالف", "موافقم", "کاملاً موافقم"]}
+    coding: low_first
+  - name: sma5
+    match: {options_equal: ["کاملاً مخالفم", "مخالفم", "نظری ندارم", "موافقم", "کاملاً موافقم"]}
+    coding: low_first
+  - name: erq7
+    match: {options_equal: ["کاملاً موافق", "بسیار موافق", "اندکی موافق", "خنثی", "اندکی مخالف", "بسیار مخالف", "کاملاً مخالف"]}
+    coding: high_first
+  - name: cfi7
+    match: {options_equal: ["کاملاً موافقم", "موافقم", "کمی موافقم", "نظری ندارم", "کمی مخالفم", "مخالفم", "کاملاً مخالفم"]}
+    coding: high_first
+
+constructs:
+  - key: fomo
+    label: "ترس از جا ماندن"
+    traits: [fomo]
+    match: {scale: fomo5}
+  # ERQ items 1,3,5,7,8,10 / 2,4,6,9.
+  - key: reappraisal
+    label: "تغییر فکر برای تنظیم هیجان"
+    traits: [reappraisal]
+    match: {question_id_in: ["49702038", "49702092", "49702115", "49702138", "49702166", "49702368"]}
+  - key: suppression
+    label: "پنهان کردن هیجان"
+    traits: [suppression]
+    match: {question_id_in: ["49702041", "49702101", "49702128", "49702356"]}
+  # SMAS-SF items 1-5 / 6-14 / 15-23 / 24-29.
+  - key: sma_tolerance
+    label: "شبکه‌های اجتماعی: کشش و علاقه"
+    traits: [sma_tolerance]
+    match: {question_id_in: ["49702471", "49702478", "49702488", "49702519", "49702552"]}
+  - key: sma_communication
+    label: "شبکه‌های اجتماعی: ارتباط مجازی"
+    traits: [sma_communication]
+    match: {question_id_in: ["49702566", "49702574", "49702584", "49702589", "49702623", "49702639", "49702686", "49702699", "49702713"]}
+  - key: sma_problem
+    label: "شبکه‌های اجتماعی: دردسرها"
+    traits: [sma_problem]
+    match: {question_id_in: ["49702727", "49702740", "49702754", "49702768", "49702782", "49702834", "49702837", "49702867", "49702877"]}
+  - key: sma_information
+    label: "شبکه‌های اجتماعی: باخبر ماندن"
+    traits: [sma_information]
+    match: {question_id_in: ["49702886", "49702898", "49702917", "49702927", "49702946", "49702979"]}
+  # CFI control = items 2,4,7,9,11,15,17; all but 15 are worded as lost control.
+  - key: cf_control
+    label: "کنترل در موقعیت‌های سخت"
+    traits: [cf_control]
+    match: {question_id_in: ["49703212", "49703234", "49703271", "49703310", "49703339", "49703470", "49703523"]}
+    reverse_when: {question_id_in: ["49703212", "49703234", "49703271", "49703310", "49703339", "49703523"]}
+  - key: cf_alternatives
+    label: "دیدن راه‌های مختلف در موقعیت‌های سخت"
+    traits: [cf_alternatives]
+    match: {scale: cfi7}
+
 # -----------------------------------------------------------------------------
 answering:
-  # One request per construct rather than one for the whole questionnaire.
-  # This is the deliberate guard against the self-consistency that inflates
-  # Cronbach's alpha. Setting chunk_by: none will produce implausible reliability.
   chunk_by: construct
   shuffle_within_chunk: true
-
   temperature: {min: 0.55, max: 0.85}
-
-  # Applied to both sides before matching an answer to an option.
   normalization:
     unicode: NFKC
-    fold_arabic_to_persian: true    # harmless for non-Arabic-script surveys
+    fold_arabic_to_persian: true
     zwnj: strip
     strip_trailing: ".,;:"
-
-  # An answer scoring below `min_score` against every option is DISCARDED, not
-  # guessed. Raise it to be stricter; lower it if the model paraphrases.
   fuzzy: {algorithm: ratio, min_score: 86}
-
   completeness:
-    # Fraction of answerable questions required to accept a persona. Measured
-    # against the LIVE schema, not a constant.
-    #
-    # NOTE: if your form marks every question required, set this to 1.0 — a set
-    # at 0.95 will be accepted here and then stall in phase 4 on a blank field.
-    min_ratio: 0.95
+    min_ratio: 1.0
     denominator: answerable
-    max_retries: 2
+    max_retries: 8
     retry_scope: failed_constructs_only
-
-  # Inattentive respondents are simulated in code; models cannot fake inattention.
-  careless:
-    enabled: true
-    anchor_stickiness: 0.70
-    drift: [-1, 1]
-    apply_static_answers: true
-
+  careless: {enabled: true, anchor_stickiness: 0.70, drift: [-1, 1], apply_static_answers: true}
+  # One request per construct still keeps items on one option (alphas 0.95+
+  # on earlier forms); 0.25 as on conscription_absence_west_azarbaijan_fa.
+  item_noise: {p: 0.25}
   reverse_tags: {direct: "[مستقیم]", reverse: "[معکوس]"}
 
-# Sampled response-style parameters become prompt language. `when` is evaluated
-# against the response_style block above.
 response_style_nudges:
   rules:
-    - {when: "acquiescence > 0.30",
-       text: "در گویه‌های مرزی کمی به سمت موافقت و گزینه‌های بالاتر متمایل می‌شوی."}
-    - {when: "acquiescence < -0.30",
-       text: "در گویه‌های مرزی کمی محتاط‌تری و به گزینه‌های پایین‌تر متمایل می‌شوی."}
-    - {when: "extreme_response > 0.30",
-       text: "هرجا گزینه‌ای واقعاً با حال‌وروزت می‌خواند، راحت سرِ طیف را انتخاب می‌کنی."}
-    - {when: "extreme_response < -0.30",
-       text: "معمولاً گزینه‌های میانی را به دو سرِ طیف ترجیح می‌دهی."}
+    - {when: "acquiescence > 0.30", text: "در گویه‌های مرزی کمی به سمت موافقت متمایل می‌شوی."}
+    - {when: "acquiescence < -0.30", text: "در گویه‌های مرزی کمی محتاط‌تری و به سمت مخالفت متمایل می‌شوی."}
+    - {when: "extreme_response > 0.30", text: "هرجا گویه‌ای واقعاً با حال‌وروزت می‌خواند، راحت سرِ طیف را انتخاب می‌کنی."}
+    - {when: "extreme_response < -0.30", text: "معمولاً گزینه‌های میانی را به دو سرِ طیف ترجیح می‌دهی."}
   default: "سبک پاسخ‌دهی تو عادی و متعادل است."
 
-# -----------------------------------------------------------------------------
-# 4. ANALYSIS
-# -----------------------------------------------------------------------------
 analysis:
-  # 'config' is strongly recommended. Deriving reverse keys from the observed
-  # correlation sign capitalizes on chance and inflates alpha — which is exactly
-  # the artifact this pipeline is built to detect.
   reverse_keys_from: config
-  warn_on_sign_disagreement: true
-
-  # Two-option items always look like extreme responses, which inflates the
-  # style indices. Exclude anything shorter than this.
-  response_style_min_scale_points: 3
-
-  straightlining: {scope: within_construct, sd_threshold: 0.5}
-  sanity: {alpha_max: 0.95, mean_inter_item_r_max: 0.6}
-  min_items_for_alpha: 3
