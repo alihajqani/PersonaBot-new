@@ -84,6 +84,14 @@ prompt:
     - >-
       نوجوان واقعی یکدست جواب نمی‌دهد. هر گویه را جداگانه بسنج و همه‌ی گویه‌های یک بخش را
       با یک گزینه جواب نده؛ معمولاً در هر بخش دو یا سه گزینه‌ی مختلف انتخاب می‌کنی.
+    # Batch 2 (user, 2026-10-30: "not too machine-like"): batch 1 gave alphas
+    # 0.87-0.96 because every item followed the band alone.
+    - >-
+      سطح هر بخش فقط حال‌وهوای کلی توست. هر جمله را با زندگی خودت هم بسنج: بعضی جمله‌ها با
+      وضع تو جور نیستند (مثلاً گوشی خودت را نداری، کمتر تکلیف داری، با خانواده بحثی پیش
+      نیامده، تولد کسی برایت مهم نیست، یا اصلاً متوجه منظور جمله نمی‌شوی) و جوابشان از
+      بقیه‌ی همان بخش دور می‌افتد. یک نوجوان واقعی گاهی هم بی‌حوصله یا سرسری جواب می‌دهد،
+      یا وقتی مطمئن نیست گزینه‌ی وسط را می‌زند.
   scenario_preamble: ""
 
 # -----------------------------------------------------------------------------
@@ -252,8 +260,9 @@ answering:
     retry_scope: failed_constructs_only
   careless: {enabled: true, anchor_stickiness: 0.70, drift: [-1, 1], apply_static_answers: true}
   # One request per construct still keeps items on one option (alphas 0.95+
-  # on earlier forms); 0.25 as on conscription_absence_west_azarbaijan_fa.
-  item_noise: {p: 0.25}
+  # on earlier forms); batch 1 used 0.25 as on
+  # conscription_absence_west_azarbaijan_fa and still gave alphas 0.87-0.96.
+  item_noise: {p: 0.35}
   reverse_tags: {direct: "[مستقیم]", reverse: "[معکوس]"}
 
 response_style_nudges:
