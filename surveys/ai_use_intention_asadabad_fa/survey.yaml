@@ -35,6 +35,9 @@ form:
   url: https://survey.porsline.ir/s/Z9gU7CLX
   # One question per page: above the question count (73).
   max_pages: 400
+  # User 2026-11-11: each response 11-16 min, a random pause per question.
+  pacing:
+    duration_minutes: [11, 16]
 
 prompt:
   role: "یک دانشجوی پسر کارشناسی در دانشگاه سید جمال‌الدین اسدآبادی"
