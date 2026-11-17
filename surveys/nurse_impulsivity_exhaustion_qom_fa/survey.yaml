@@ -34,7 +34,7 @@ locale: fa
 # Migrated from the 2.x fork `PersonaBot-new-hadi` (its .env and Makefile).
 form:
   provider: porsa
-  url: null   # the NEW form's URL goes here
+  url: https://porsa.irandoc.ac.ir/s/zY1NTU
   max_pages: 40
 # -----------------------------------------------------------------------------
 # 1. POPULATION — Iranian schoolteachers
