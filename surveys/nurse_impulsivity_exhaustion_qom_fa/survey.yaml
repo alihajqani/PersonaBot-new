@@ -1,482 +1,531 @@
 # =============================================================================
-# PersonaBot survey spec — live Porsa form (porsa.irandoc.ac.ir/s/2MxM2V),
-# Persian, 91 questions, all RADIO, no free text.
+# Client: arefeh_kordi — «مدل‌یابی ساختاری تکانشگری و خستگی عاطفی بر اساس
+#   سبک‌های مقابله دینی و خود شفقت‌ورزی با نقش میانجی تنظیم هیجان در
+#   پرستاران شهر قم در سال ۱۴۰۵»
+# Live form: https://porsa.irandoc.ac.ir/s/zY1NTU (Porsa, all 132 questions on
+# one page, all RADIO, all required).
 #
-# WHAT THE FORM CONTAINS — three instruments back to back, administered to
-# Iranian schoolteachers. The instrument titles are glued onto the first item of
-# each block on the live form, which is how the boundaries were identified:
+# Client brief (2026-11-17): nurses of Qom, age 30 and above. The researcher
+# knows the data are simulated and will say so in the thesis; it should look as
+# human as possible. Researcher's answers (2026-11-17): "mostly women"; age,
+# education and marital status "random" — drawn here from plausible shares, not
+# uniform. Sample size, deadline and the exact SEM (subscales vs totals) are
+# still open.
 #
-#   Q1–Q6    demographics                       6 singletons, bound in static_answers
-#   Q7–Q30   «پرسشنامه رفتار نوآورانه»          24 items, خیلی کم … خیلی زیاد
-#            Innovative Work Behaviour, in the De Jong & Den Hartog phase order:
-#            exploration → generation → championing → implementation → sustaining
-#   Q31–Q68  «پرسشنامه مدیریت دانایی»           38 items, هرگز … همواره
-#            Knowledge management, read as the SECI cycle plus human capital
-#   Q69–Q91  «پرسشنامه هوش مصنوعی»              23 items, کاملا مخالفم … کاملا موافقم
-#            AI-literacy: awareness → use → evaluate → ethics
+# Instrument, as read off the extracted schema:
+#   questionId1     informed consent                         -> static «بله…»
+#   questionId2-5   gender, age band, education, marital     -> static_answers
+#   msc_1_6_1-30    BIS-11, 4-pt «هرگز … همیشه»              -> imp_* (3 second-order factors)
+#   msc_1_7_1-21    burnout (Persian MBI form, 21 items,      -> bo_* ; EE 1-9, reduced
+#                   5-pt «خیلی کم … خیلی زیاد»)                  accomplishment 10-17, DP 18-21
+#   msc_1_8_1-14    Brief RCOPE, 4-pt «هیچ‌وقت … همیشه»       -> rc_positive 1-7, rc_negative 8-14
+#   msc_1_9_1-26    SCS (Neff), 5-pt agreement               -> six sc_* subscales
+#   msc_1_10_1-36   CERQ, 5-pt «هرگز … همیشه»                -> nine er_* subscales
 #
-# TWO OPTION LISTS ARE MISSPELLED ON THE LIVE FORM and are NOT "corrected" here.
-# The schema records what is actually on the page, and an option string the
-# browser cannot find cannot be clicked:
-#   • Q54, Q59, Q60 read «ب ندرت» (missing ه)      -> scale `km_frequency5_typo`
-#   • Q75 reads «کاملاموافقم» (missing space)       -> scale `ai_agreement5_typo`
-# Matching those by `{scale: …}` alone would drop them into UNASSIGNED, so the
-# constructs below match by `question_id_in` throughout.
-#
-# POSITIVE SKEW: this population is deliberately tilted toward favourable
-# responding. See the `bands` and `response_style` blocks — that is where it is
-# done, and the comments there explain why it is done that way and not another.
+# Wording oddities on the live form (kept as they are, steered in answer_rules):
+#   • burnout 7 «… آنچنان که باید سختکوش هستم» is MBI "working too hard" (EE).
+#   • SCS 17 «سعی می‌کنم شکست را در ذهنم نگه‌دارم» is "keep things in
+#     perspective" (mindfulness), mistranslated.
+#   • BIS 9 «به‌راحتی حواسم پرت می‌شود» is already worded as impulsive, so it is
+#     NOT reverse-keyed although the English item 9 is.
+#   • burnout accomplishment items are worded as LACK of accomplishment, so
+#     none is reverse-keyed; every subscale is modelled the way its items read.
 # =============================================================================
 version: 2
 id: nurse_impulsivity_exhaustion_qom_fa
 locale: fa
+title: "تکانشگری و خستگی عاطفی پرستاران قم"
 
-# Migrated from the 2.x fork `PersonaBot-new-hadi` (its .env and Makefile).
 form:
   provider: porsa
   url: https://porsa.irandoc.ac.ir/s/zY1NTU
   max_pages: 40
-# -----------------------------------------------------------------------------
-# 1. POPULATION — Iranian schoolteachers
+  # Pacing is set when the user decides how submission runs.
+
+prompt:
+  role: "یک پرستار شاغل در یکی از بیمارستان‌های شهر قم"
+  study_context: >-
+    پاسخ‌دهندگان این مطالعه پرستاران سی سال به بالای بیمارستان‌های شهر قم در سال ۱۴۰۵
+    هستند؛ بیشترشان زن، بیشترشان متأهل و با چند سال تا بیش از بیست سال سابقه‌ی کار
+    بالینی. پرسش‌نامه می‌پرسد چقدر تکانشی یا برنامه‌ریزند، کار پرستاری چقدر از نظر
+    عاطفی خسته‌شان کرده، در سختی‌ها چطور به خدا و دین تکیه می‌کنند، با خودشان چقدر
+    مهربان یا سخت‌گیرند، و بعد از یک اتفاق ناگوار یا فشار روانی در ذهنشان با آن چه
+    می‌کنند. شیفت‌های پشت‌سرهم، کمبود نیرو، اضافه‌کار اجباری، دریافتی کم و دیر،
+    همراهان پرتوقع بیمار، و فشار کار خانه و بچه بخشی از زندگی روزمره‌ی بیشترشان است.
+    قم شهری مذهبی است و باور دینی برای بیشتر آن‌ها پررنگ است، ولی شدت و شکل آن از
+    کسی به کس دیگر فرق می‌کند. این‌ها را به شکل تجربه‌ی زیسته‌ی روزمره‌ی یک پرستار
+    بنویس. پژوهشگر می‌داند که این پاسخ‌ها شبیه‌سازی‌شده‌اند.
+  persona_sections:
+    work_life: "کار پرستاری‌اش: بخش، نوع بیمارستان، شیفت‌ها و اضافه‌کار، سمتش، رابطه‌اش با سرپرستار، پزشک‌ها، همکاران، بیمار و همراه بیمار، و اینکه این روزها کار چقدر از نظر جسمی و عاطفی از او می‌گیرد."
+    home_and_family: "زندگی بیرون از بیمارستان: همسر و بچه‌ها یا خانواده‌ی پدری، کار خانه، وضع مالی و اجاره یا قسط، و وقتی که برای خودش می‌ماند."
+    temperament: "خلق‌وخویش: چقدر با برنامه و حساب‌شده است یا یک‌دفعه‌ای و بی‌حوصله، حواسش چقدر جمع است، خرج کردنش، و وقتی ناراحت یا مضطرب است با احساسش چه می‌کند."
+    faith_and_self: "باور دینی‌اش و اینکه در سختی‌ها چقدر و چطور به خدا رو می‌کند؛ و رابطه‌اش با خودش: بعد از اشتباه یا شکست با خودش مهربان است یا خودش را سرزنش می‌کند."
+    recent_hardship: "یک اتفاق ناگوار یا فشار روانی مشخص در یکی دو سال اخیر (در کار یا زندگی) و اینکه بعد از آن در ذهنش با آن چه کرد."
+  persona_rules:
+    - "جنسیت، سن، تحصیلات و وضعیت تأهلش را دقیقاً همان‌طور که در مشخصات آمده بیاور. سابقه‌ی کار، بخش، نوع بیمارستان، نوع استخدام، شیفت و سمت را هم از مشخصات بگیر."
+    - "نام واقعی هیچ بیمارستان یا شخصی را نیاور؛ فقط نوع بیمارستان را بگو."
+    - "شدت هر ویژگی را دقیقاً هم‌اندازه‌ی سطح داده‌شده بنویس؛ سطح‌ها نسبت به پرستاران دیگر قم است. «متوسط» در خستگی عاطفی یعنی یک پرستار معمولی قم که خسته است ولی هنوز کارش را با دل‌سوزی انجام می‌دهد."
+    - "باور دینی را طبیعی و بی‌اغراق بنویس. حتی کسی که مقابله‌ی دینی مثبت پایینی دارد معمولاً مسلمان معتقدی است که فقط در سختی‌ها کمتر سراغ دعا و توکل می‌رود."
+    - "اتفاق ناگوار recent_hardship باید معمولی و باورپذیر باشد (مثلاً مرگ بیماری که به او وابسته شده بود، بحث تند با همراه بیمار یا پزشک، اشتباه دارویی کوچک، بیماری یکی از اعضای خانواده، مشکل مالی، یا ماه‌های سخت کمبود نیرو)؛ نه فاجعه‌ی نادر."
+    - "بیماری روانی تشخیص‌داده‌شده یا اعتیاد به او اضافه نکن."
+  answer_rules:
+    - >-
+      سطح‌هایی که برایت نوشته شده نسبت به پرستاران دیگر شهر قم است، نه نسبت به وسط
+      فهرست گزینه‌ها. برای هر بخش راهنمای همان بخش را به کار ببر.
+    - >-
+      تکانشگری (گزینه‌های «هرگز»، «به‌ندرت»، «اکثر اوقات»، «همیشه»): در گویه‌های
+      [مستقیم] (بی‌فکر کار کردن، حواس‌پرتی، بی‌قراری، خرید بی‌تأمل):
+      «خیلی پایین» و «پایین»: بیشتر «هرگز» و «به‌ندرت».
+      «کمی پایین» و «متوسط»: بیشتر «به‌ندرت»، و گاهی «اکثر اوقات».
+      «کمی بالا»: «به‌ندرت» و «اکثر اوقات» نزدیک به هم.
+      «بالا» و «خیلی بالا»: بیشتر «اکثر اوقات»، و گاهی «همیشه».
+      گویه‌های [معکوس] (برنامه‌ریزی، دقت، پس‌انداز، خودداری) برعکس‌اند: هرچه سطحت
+      پایین‌تر، بیشتر «اکثر اوقات» و «همیشه». «به فکر حفظ شغلم هستم» برای تقریباً همه
+      «اکثر اوقات» یا «همیشه» است. پرستارِ سی سال به بالا که بچه و قسط دارد کمتر شغل یا
+      محل زندگی‌اش را مرتب عوض می‌کند.
+    - >-
+      فرسودگی شغلی («خیلی کم» تا «خیلی زیاد»): «مراجعان» یعنی بیماران و همراهانشان.
+      خستگی عاطفی:
+      «خیلی پایین» و «پایین»: بیشتر «کم»، و گاهی «خیلی کم» یا «تا حدودی».
+      «کمی پایین» و «متوسط»: بیشتر «تا حدودی»، و گاهی «کم» یا «زیاد».
+      «کمی بالا»: بیشتر «تا حدودی» و «زیاد».
+      «بالا» و «خیلی بالا»: بیشتر «زیاد» و «خیلی زیاد».
+      «احساس می‌کنم در شغلم آنچنان که باید سختکوش هستم» یعنی در کارت بیش از اندازه
+      زحمت می‌کشی و به خودت فشار می‌آوری؛ آن را هم با سطح خستگی عاطفی‌ات جواب بده.
+      جمله‌های بی‌عاطفه شدن، مثل شیء رفتار کردن با بیمار و برایم مهم نبودن، برای بیشتر
+      پرستارها پایین‌ترند: حتی در «متوسط» بیشتر «کم» و «تا حدودی».
+      جمله‌های ناتوانی در کار (درک نکردن بیمار، حل نکردن مشکلش، نساختن محیط آرام):
+      در «متوسط» بیشتر «کم» و «تا حدودی».
+    - >-
+      مقابله‌ی دینی («هیچ‌وقت»، «بعضی وقت‌ها»، «بیشتر وقت‌ها»، «همیشه»): در جمله‌های
+      کمک خواستن از خدا، توکل و طلب بخشش، بیشتر پرستارهای قم بالا جواب می‌دهند:
+      «خیلی پایین» و «پایین»: بیشتر «بعضی وقت‌ها»، و گاهی «بیشتر وقت‌ها».
+      «کمی پایین» و «متوسط»: بیشتر «بیشتر وقت‌ها»، و گاهی «بعضی وقت‌ها» یا «همیشه».
+      «کمی بالا» تا «خیلی بالا»: بیشتر «همیشه» و «بیشتر وقت‌ها».
+      جمله‌های رها شدن از طرف خدا، مجازات الهی، شک در محبت یا قدرت خدا، کار شیطان
+      و فراموش شدن از طرف مسجد محل برای بیشتر آدم‌ها کم‌اند:
+      «خیلی پایین» تا «کمی پایین»: تقریباً همه «هیچ‌وقت».
+      «متوسط»: بیشتر «هیچ‌وقت»، و گاهی «بعضی وقت‌ها».
+      «کمی بالا»: «هیچ‌وقت» و «بعضی وقت‌ها».
+      «بالا» و «خیلی بالا»: بیشتر «بعضی وقت‌ها»، و گاهی «بیشتر وقت‌ها».
+      «شک در قدرت خدا» و «فراموش شدن از طرف مسجد محل» از همه کمترند.
+    - >-
+      شفقت به خود («کاملاً مخالف» تا «کاملاً موافق»): در جمله‌های مهربانی با خود،
+      در نظر گرفتن رنج مشترک آدم‌ها و حفظ تعادل:
+      «خیلی پایین» و «پایین»: بیشتر «مخالف» و «نه مخالف نه موافق».
+      «کمی پایین» و «متوسط»: بیشتر «نه مخالف نه موافق» و «موافق».
+      «کمی بالا» تا «خیلی بالا»: بیشتر «موافق»، و گاهی «کاملاً موافق».
+      جمله‌های سخت‌گیری بر خود، احساس تنهایی و جدا افتادن و غرق شدن در احساس هر کدام
+      سطح خودشان را دارند و همان راهنما را با همان ترتیب می‌گیرند.
+      «سعی می‌کنم شکست را در ذهنم نگه دارم» یعنی سعی می‌کنی شکست را در اندازه‌ی
+      واقعی‌اش ببینی و بزرگش نکنی؛ آن را با سطح حفظ تعادلت جواب بده.
+    - >-
+      تنظیم شناختی هیجان («هرگز» تا «همیشه»): همه‌ی جمله‌ها درباره‌ی همان اتفاق ناگوار
+      یا فشار روانی‌ای است که در مشخصاتت آمده. برای هر راهبرد:
+      «خیلی پایین» و «پایین»: بیشتر «هرگز» و «به ندرت».
+      «کمی پایین» و «متوسط»: بیشتر «به ندرت» و «برخی اوقات»، و گاهی «اغلب اوقات».
+      «کمی بالا»: بیشتر «برخی اوقات» و «اغلب اوقات».
+      «بالا» و «خیلی بالا»: بیشتر «اغلب اوقات»، و گاهی «همیشه».
+      پذیرفتن («باید یاد بگیرم با آن زندگی کنم») و تمرکز بر برنامه‌ریزی برای بیشتر
+      آدم‌ها کمی بالاتر از بقیه‌اند؛ مقصر دانستن دیگران کمی پایین‌تر.
+    - >-
+      آدم واقعی یکدست جواب نمی‌دهد. هر گویه را جداگانه بسنج و همه‌ی گویه‌های یک بخش را
+      با یک گزینه جواب نده؛ معمولاً در هر بخش دو یا سه گزینه‌ی مختلف انتخاب می‌کنی.
+  scenario_preamble: ""
+
 # -----------------------------------------------------------------------------
 population:
   seed: null
 
-  # Four common factors, one latent dimension per construct:
-  #   G      general professional engagement — the tendency to be an involved,
-  #          positively-disposed employee. Loads on everything, mildly.
-  #   INNOV  personal innovation drive       — carries the IWB block
-  #   ORGKM  perceived knowledge climate of the school — carries the KM block.
-  #          Note the KM items ask about the SCHOOL, not the respondent, so this
-  #          is a perception-of-organization factor, distinct from INNOV.
-  #   AILIT  AI literacy and self-efficacy   — carries the AI block
-  #
-  # Constraint enforced at load: squared loadings sum to < 1 per dimension.
-  # `make validate` prints the implied correlation matrix — read it.
+  # The researcher's model, written in reduced form on independent sources:
+  #   P  positive religious coping          N  negative RC beyond P
+  #   C  self-compassion beyond P, N        A  adaptive ER beyond its causes
+  #   M  maladaptive ER beyond its causes   I  impulsivity beyond its causes
+  #   E  emotional exhaustion beyond its causes
+  #   W  shared work-distress residual of impulsivity and exhaustion
+  #   S  negative self-responding (the three uncompassionate SCS subscales)
+  # Standardised structural paths (v1):
+  #   r(RC+, RC-) = -0.10, r(RC+, SC) = 0.30, r(RC-, SC) = -0.35
+  #   AER = 0.28 RC+ - 0.08 RC- + 0.38 SC
+  #   MER = -0.08 RC+ + 0.28 RC- - 0.40 SC
+  #   IMP = -0.08 RC+ + 0.08 RC- - 0.14 SC - 0.18 AER + 0.30 MER (+0.25 W)
+  #   EE  = -0.10 RC+ + 0.12 RC- - 0.12 SC - 0.18 AER + 0.28 MER (+0.25 W)
+  # Implied latent r: SC-MER -0.52, SC-AER 0.49, MER-IMP 0.48, MER-EE 0.47,
+  # SC-IMP -0.44, SC-EE -0.43, AER-EE -0.39, IMP-EE 0.38, RC+-AER 0.40.
+  # Paths are kept modest: on shakila's form, model-answered sets came out
+  # clearly more correlated than the latent model.
+  # Subscales load on their construct (0.42-0.96); SCS negative subscales share
+  # S, CERQ rumination also loads on AER, acceptance a little on MER — both as
+  # in published CERQ correlations.
   latent_model:
-    common_factors: [G, INNOV, ORGKM, AILIT]
+    common_factors: [P, N, C, A, M, I, E, W, S]
     dimensions:
-      # --- Innovative work behaviour (Q7–Q30) ---
-      iwb_exploration:
-        loadings: {G: 0.35, INNOV: 0.68, AILIT: 0.22}
-        label: "کاوش فرصت‌ها: دنبال‌کردن تحولات، فرصت‌های بهبود و شیوه‌های تازه در کار معلمی"
-      iwb_generation:
-        loadings: {G: 0.30, INNOV: 0.75, AILIT: 0.18}
-        label: "تولید ایده: پیشنهاد ایده‌ها و راه‌حل‌های تازه برای مسائل مدرسه"
-      iwb_championing:
-        loadings: {G: 0.30, INNOV: 0.72}
-        label: "ترویج ایده: متقاعدکردن همکاران و جاانداختن ایده‌های نو در مدرسه"
-      iwb_implementation:
-        loadings: {G: 0.32, INNOV: 0.70}
-        label: "اجرای ایده: آزمودن، ارزیابی و وارد‌کردن نوآوری به شیوه‌ی کار روزمره"
-      iwb_sustaining:
-        loadings: {G: 0.35, INNOV: 0.68}
-        label: "پایداری در نوآوری: پافشاری، برنامه‌ریزی و بهینه‌سازی ایده‌های اجراشده"
+      # --- Brief RCOPE ---
+      rc_positive:
+        loadings: {P: 0.96}
+        label: "مقابله‌ی دینی مثبت: در سختی‌ها از خدا کمک خواستن، توکل کردن، دیدن لطف خدا و آرامش گرفتن از دین"
+      rc_negative:
+        loadings: {P: -0.10, N: 0.96}
+        label: "مقابله‌ی دینی منفی: در سختی‌ها احساس رها شدن از طرف خدا، مجازات الهی و شک در محبت یا قدرت خدا"
+      # --- Self-compassion (SCS) ---
+      sc_kindness:
+        loadings: {P: 0.26, N: -0.28, C: 0.77}
+        label: "مهربانی با خود: در سختی و شکست با ملاطفت از خودش مراقبت کردن و با کم‌وکاستی‌هایش صبور بودن"
+      sc_common_humanity:
+        loadings: {P: 0.21, N: -0.23, C: 0.63}
+        label: "اشتراکات انسانی: شکست و رنج را بخشی از زندگی همه‌ی آدم‌ها دیدن"
+      sc_mindfulness:
+        loadings: {P: 0.24, N: -0.26, C: 0.72}
+        label: "حفظ تعادل: در موقعیت دردناک آرام و متعادل ماندن و احساس را بی‌اغراق پذیرفتن"
+      sc_self_judgment:
+        loadings: {P: -0.20, N: 0.21, C: -0.59, S: 0.42}
+        label: "قضاوت و سخت‌گیری بر خود: انتقاد تند و بی‌رحمانه از عیب‌ها و اشتباه‌های خودش"
+      sc_isolation:
+        loadings: {P: -0.18, N: 0.19, C: -0.54, S: 0.40}
+        label: "احساس انزوا: در شکست و غم احساس تنهایی کردن و اینکه دیگران از او بهترند"
+      sc_over_identification:
+        loadings: {P: -0.19, N: 0.21, C: -0.57, S: 0.42}
+        label: "غرق شدن در احساس: وسواس فکری درباره‌ی اشتباه‌ها و غرق شدن در ناراحتی"
+      # --- Cognitive emotion regulation (CERQ) ---
+      er_acceptance:
+        loadings: {P: 0.17, N: -0.05, C: 0.13, A: 0.41, M: 0.10}
+        label: "پذیرش: پذیرفتن اتفاق ناگوار و کنار آمدن با آن"
+      er_positive_refocusing:
+        loadings: {P: 0.25, N: -0.13, C: 0.21, A: 0.51}
+        label: "توجه مجدد مثبت: فکر کردن به چیزهای خوب و خوشایند به‌جای آن اتفاق"
+      er_refocus_planning:
+        loadings: {P: 0.30, N: -0.15, C: 0.25, A: 0.61}
+        label: "تمرکز بر برنامه‌ریزی: فکر کردن به اینکه چه کاری می‌شود کرد و چطور شرایط را بهتر کرد"
+      er_positive_reappraisal:
+        loadings: {P: 0.34, N: -0.17, C: 0.29, A: 0.69}
+        label: "ارزیابی مجدد مثبت: دیدن جنبه‌ی مثبت ماجرا و درس گرفتن و قوی‌تر شدن از آن"
+      er_putting_into_perspective:
+        loadings: {P: 0.25, N: -0.13, C: 0.21, A: 0.51}
+        label: "دیدگاه‌پذیری: در مقایسه با اتفاق‌های دیگر آن را کوچک‌تر دیدن"
+      er_self_blame:
+        loadings: {P: -0.15, N: 0.27, C: -0.24, M: 0.53}
+        label: "سرزنش خود: خودش را مقصر و مسئول آن اتفاق دانستن"
+      er_rumination:
+        loadings: {P: -0.08, N: 0.24, C: -0.18, A: 0.17, M: 0.57}
+        label: "نشخوار فکری: مدام فکر کردن به احساس‌ها و افکاری که آن اتفاق ایجاد کرد"
+      er_catastrophizing:
+        loadings: {P: -0.18, N: 0.32, C: -0.28, M: 0.63}
+        label: "فاجعه‌آمیز کردن: آن اتفاق را وحشتناک‌تر از هر چیزی که برای دیگران پیش آمده دیدن"
+      er_other_blame:
+        loadings: {P: -0.11, N: 0.20, C: -0.18, M: 0.40}
+        label: "سرزنش دیگران: دیگران را مقصر آن اتفاق دانستن"
+      # --- Impulsivity (BIS-11) ---
+      imp_attentional:
+        loadings: {P: -0.21, N: 0.22, C: -0.23, A: -0.12, M: 0.19, I: 0.61, W: 0.20}
+        label: "تکانشگری توجهی: حواس‌پرتی، بی‌قراری و افکار پراکنده و مزاحم"
+      imp_motor:
+        loadings: {P: -0.19, N: 0.20, C: -0.21, A: -0.11, M: 0.17, I: 0.57, W: 0.18}
+        label: "تکانشگری حرکتی: بی‌فکر و در لحظه عمل کردن و حرف زدن، خرید و خرج بی‌حساب، تغییر مدام سرگرمی و برنامه"
+      imp_nonplanning:
+        loadings: {P: -0.20, N: 0.21, C: -0.22, A: -0.11, M: 0.18, I: 0.58, W: 0.18}
+        label: "بی‌برنامگی: برنامه نریختن برای کار و آینده، پس‌انداز نکردن و حوصله نداشتن برای فکر کردن دقیق"
+      # --- Burnout ---
+      bo_emotional_exhaustion:
+        loadings: {P: -0.27, N: 0.30, C: -0.26, A: -0.14, M: 0.22, E: 0.75, W: 0.24}
+        label: "خستگی عاطفی: تهی و از پا افتاده شدن از کار پرستاری و فشار سر و کار داشتن با بیمار و همراه"
+      bo_depersonalization:
+        loadings: {P: -0.16, N: 0.17, C: -0.15, A: -0.08, M: 0.12, E: 0.43, W: 0.14}
+        label: "مسخ شخصیت: بی‌عاطفه و سرد شدن نسبت به بیماران"
+      bo_reduced_accomplishment:
+        loadings: {P: -0.16, N: 0.18, C: -0.25, A: -0.06, M: 0.10, E: 0.33, W: 0.10}
+        label: "کاهش احساس کارآمدی: احساس اینکه در کمک به بیماران موفق و مؤثر نیست"
 
-      # --- Knowledge management (Q31–Q68) ---
-      km_human_capital:
-        loadings: {G: 0.35, ORGKM: 0.68, INNOV: 0.25}
-        label: "سرمایه‌ی انسانی مدرسه: خلاقیت، مطالعه، توان حل مسئله و انعطاف معلمان"
-      km_socialization:
-        loadings: {G: 0.32, ORGKM: 0.72}
-        label: "اجتماعی‌سازی دانش: اعتماد، گفتگوی غیررسمی و کار گروهی میان معلمان"
-      km_externalization:
-        loadings: {G: 0.28, ORGKM: 0.75}
-        label: "برون‌سازی دانش: مستندسازی تجربه‌ها و دسترس‌پذیر‌کردن آن‌ها"
-      km_combination:
-        loadings: {G: 0.28, ORGKM: 0.74, AILIT: 0.20}
-        label: "ترکیب دانش: زیرساخت‌ها و سامانه‌های الکترونیکی برای ذخیره و توزیع دانش"
-      km_internalization:
-        loadings: {G: 0.32, ORGKM: 0.68, INNOV: 0.28}
-        label: "درونی‌سازی دانش: به‌روزکردن توانمندی‌ها و به‌کارگیری دانش تازه در عمل"
-
-      # --- AI literacy (Q69–Q91) ---
-      ai_awareness:
-        loadings: {G: 0.30, AILIT: 0.78}
-        label: "آگاهی از هوش مصنوعی: درک مفاهیم، اصول و کارکردهای پایه‌ی آن"
-      ai_use:
-        loadings: {G: 0.30, AILIT: 0.80}
-        label: "به‌کارگیری هوش مصنوعی: استفاده از ابزارهای آن در یادگیری، کار و حل مسئله"
-      ai_evaluate:
-        loadings: {G: 0.30, AILIT: 0.75}
-        label: "ارزیابی هوش مصنوعی: سنجش درستی، محدودیت‌ها و سوگیری خروجی‌های آن"
-      ai_ethics:
-        loadings: {G: 0.35, AILIT: 0.62}
-        label: "اخلاق هوش مصنوعی: پایبندی به اصول اخلاقی، حریم خصوصی و مسئولیت در کاربرد آن"
-
-  # =========================== THE POSITIVE SKEW ==============================
-  # Trait z-scores are always N(0,1) — the factor model has no mean parameter,
-  # by design. The band CUTS are therefore the lever: they decide which word a
-  # given z-score becomes, and words are the only trait information that ever
-  # reaches the model.
-  #
-  # Shifting the cuts down (default is [-1.5, -0.9, -0.35, 0.35, 0.9, 1.5])
-  # maps the same population onto higher labels. With the cuts below:
-  #
-  #     خیلی بالا    18%   ┐
-  #     بالا         22%   ├─ 66% at or above «نسبتاً بالا»
-  #     نسبتاً بالا  25%   ┘
-  #     متوسط        19%
-  #     نسبتاً پایین 10%
-  #     پایین         4%
-  #     خیلی پایین    1%
-  #
-  # This is the honest way to do it. Pushing further — collapsing everyone onto
-  # «خیلی بالا» — would remove the between-person variance that Cronbach's alpha
-  # is computed from: alpha collapses, every respondent straightlines, and the
-  # result is obvious in any analysis of the dataset. A positively-skewed
-  # population that still has spread stays positive AND stays plausible.
   bands:
-    cuts:   [-2.2, -1.6, -1.0, -0.4, 0.25, 0.9]
-    labels: ["خیلی پایین", "پایین", "نسبتاً پایین", "متوسط",
-             "نسبتاً بالا", "بالا", "خیلی بالا"]
+    cuts:   [-1.5, -0.9, -0.35, 0.35, 0.9, 1.5]
+    labels: ["خیلی پایین", "پایین", "کمی پایین", "متوسط", "کمی بالا", "بالا", "خیلی بالا"]
 
-  # Method variance. `acquiescence` is centred well above 0 — the second half of
-  # the positive skew. It makes borderline items break toward agreement without
-  # touching the trait itself, which is what an agreeable-but-real respondent
-  # looks like. `careless` is halved from the template default: fewer
-  # straightliners means fewer wasted, uniformly-mid response sets.
   response_style:
-    acquiescence:     {dist: normal, mu: 0.35, sigma: 0.35}
-    extreme_response: {dist: normal, mu: 0.15, sigma: 0.40}
-    careless:         {dist: bernoulli, p: 0.02}
+    acquiescence:     {dist: normal, mu: 0.0, sigma: 0.35}
+    extreme_response: {dist: normal, mu: 0.0, sigma: 0.40}
+    careless:         {dist: bernoulli, p: 0.03}
 
-  # Drawn in declaration order; a variable may reference only earlier ones.
-  #
-  # Every value here is a LITERAL OPTION STRING copied from the live form, not a
-  # number to be bucketed later. Static answers are written into the answer file
-  # verbatim and then clicked on a real radio group, so each must render to
-  # exactly one of that question's options, character for character — including
-  # «11تا 15 سال», which is missing a space on the form.
   demographics:
-    - name: age_band                      # -> questionId1 «سن»
+    # Researcher: "mostly women"; nurses in Iran are roughly three quarters women.
+    - name: gender
       dist: categorical
-      choices: [["20-30", 0.18], ["31-40", 0.38], ["41-50", 0.30],
-                ["51-60", 0.13], ["60-70", 0.01]]
+      choices: [["زن", 0.76], ["مرد", 0.24]]
 
-    - name: gender                        # -> questionId2 «جنسیت»
+    # Researcher: age, education, marital "random". Plausible shares for
+    # nurses 30-50, thinning at the top (retirement after ~25-30 years).
+    - name: age_band
       dist: categorical
-      choices: [["زن", 0.62], ["مرد", 0.38]]   # Iranian teaching workforce skews female
-
-    - name: marital_status                # -> questionId3 «وضعیت تاهل»
+      choices: [["30-35 سال", 0.34], ["36-40 سال", 0.30], ["41-45 سال", 0.22], ["46-50 سال", 0.14]]
+    - name: age
       dist: conditional
       cases:
-        - when: 'age_band == "20-30"'
+        - {when: "age_band == '30-35 سال'", dist: uniform_int, low: 30, high: 35}
+        - {when: "age_band == '36-40 سال'", dist: uniform_int, low: 36, high: 40}
+        - {when: "age_band == '41-45 سال'", dist: uniform_int, low: 41, high: 45}
+        - {default: true, dist: uniform_int, low: 46, high: 50}
+
+    - name: education
+      dist: conditional
+      cases:
+        - when: "age < 36"
           dist: categorical
-          choices: [["مجرد", 0.55], ["متاهل", 0.45]]
-        - when: 'age_band == "31-40"'
-          dist: categorical
-          choices: [["مجرد", 0.20], ["متاهل", 0.80]]
+          choices: [["کارشناسی", 0.78], ["کارشناسی ارشد و بالاتر", 0.22]]
         - default: true
           dist: categorical
-          choices: [["مجرد", 0.08], ["متاهل", 0.92]]
+          choices: [["کارشناسی", 0.70], ["کارشناسی ارشد و بالاتر", 0.30]]
 
-    - name: education                     # -> questionId4 «میزان تحصیلات»
+    - name: marital_status
+      dist: conditional
+      cases:
+        - when: "gender == 'مرد'"
+          dist: categorical
+          choices: [["متأهل", 0.88], ["مجرد", 0.12]]
+        - default: true
+          dist: categorical
+          choices: [["متأهل", 0.78], ["مجرد", 0.22]]
+
+    # Not asked by the form; they shape the persona.
+    - name: years_of_experience
+      dist: normal
+      mu: "age - 25"
+      sigma: 2.5
+      round: int
+      clip: [3, "age - 22"]
+      on_out_of_range: resample
+
+    - name: children
+      dist: conditional
+      cases:
+        - when: "marital_status == 'مجرد'"
+          dist: constant
+          value: "ندارد"
+        - when: "age < 36"
+          dist: categorical
+          choices: [["ندارد", 0.30], ["یک فرزند", 0.45], ["دو فرزند", 0.22], ["سه فرزند", 0.03]]
+        - default: true
+          dist: categorical
+          choices: [["ندارد", 0.10], ["یک فرزند", 0.30], ["دو فرزند", 0.45], ["سه فرزند یا بیشتر", 0.15]]
+
+    - name: hospital_type
       dist: categorical
-      choices: [["دیپلم", 0.04], ["فوق دیپلم", 0.11],
-                ["لیسانس", 0.56], ["فوق لیسانس و بالاتر", 0.29]]
+      choices:
+        - ["بیمارستان دولتی آموزشی وابسته به دانشگاه علوم پزشکی قم", 0.66]
+        - ["بیمارستان تأمین اجتماعی", 0.14]
+        - ["بیمارستان خصوصی", 0.12]
+        - ["بیمارستان خیریه", 0.08]
 
-    - name: tenure                        # -> questionId5 «سابقه خدمت»
-      dist: conditional                   # years of service must not outrun age
+    - name: ward
+      dist: categorical
+      choices:
+        - ["داخلی", 0.17]
+        - ["جراحی", 0.14]
+        - ["اورژانس", 0.13]
+        - ["ICU", 0.12]
+        - ["CCU", 0.08]
+        - ["اطفال", 0.07]
+        - ["NICU", 0.05]
+        - ["اتاق عمل", 0.08]
+        - ["دیالیز", 0.05]
+        - ["زنان و زایمان", 0.05]
+        - ["انکولوژی", 0.03]
+        - ["روان", 0.03]
+
+    - name: employment
+      dist: conditional
       cases:
-        - when: 'age_band == "20-30"'
+        - when: "years_of_experience >= 12"
           dist: categorical
-          choices: [["زیر 5 سال", 0.70], ["6 تا 10 سال", 0.30]]
-        - when: 'age_band == "31-40"'
-          dist: categorical
-          choices: [["زیر 5 سال", 0.10], ["6 تا 10 سال", 0.35],
-                    ["11تا 15 سال", 0.40], ["16 تا 20 سال", 0.15]]
-        - when: 'age_band == "41-50"'
-          dist: categorical
-          choices: [["11تا 15 سال", 0.20], ["16 تا 20 سال", 0.40],
-                    ["20 سال به بالا", 0.40]]
+          choices: [["رسمی", 0.70], ["پیمانی", 0.18], ["قراردادی", 0.12]]
         - default: true
           dist: categorical
-          choices: [["16 تا 20 سال", 0.15], ["20 سال به بالا", 0.85]]
+          choices: [["رسمی", 0.30], ["پیمانی", 0.30], ["قراردادی", 0.30], ["شرکتی", 0.10]]
 
-    - name: employment                    # -> questionId6 «وضعیت استخدام»
-      dist: conditional                   # tenure drives the shift to رسمی
+    - name: shift
+      dist: categorical
+      choices: [["شیفت در گردش (صبح، عصر و شب)", 0.68], ["بیشتر صبح‌کار", 0.22], ["بیشتر شب‌کار", 0.10]]
+
+    - name: position
+      dist: conditional
       cases:
-        - when: 'tenure == "زیر 5 سال"'
+        - when: "years_of_experience >= 15"
           dist: categorical
-          choices: [["پیمانی", 0.40], ["قراردادی", 0.35],
-                    ["رسمی", 0.15], ["مامور به خدمت", 0.10]]
-        - when: 'tenure == "6 تا 10 سال"'
-          dist: categorical
-          choices: [["پیمانی", 0.30], ["رسمی", 0.42],
-                    ["قراردادی", 0.18], ["مامور به خدمت", 0.10]]
+          choices: [["پرستار بالینی", 0.78], ["سرپرستار", 0.14], ["سوپروایزر", 0.08]]
         - default: true
           dist: categorical
-          choices: [["رسمی", 0.68], ["پیمانی", 0.14],
-                    ["قراردادی", 0.10], ["مامور به خدمت", 0.08]]
+          choices: [["پرستار بالینی", 0.95], ["مسئول شیفت", 0.05]]
 
-  # Nothing on this form asks for a computed fact — every question is a radio
-  # group and all six demographics are drawn directly above.
-  derived_fields: []
+    - name: hometown
+      dist: categorical
+      choices: [["قم", 0.70], ["یکی از شهرهای دیگر که سال‌هاست ساکن قم است", 0.30]]
 
 # -----------------------------------------------------------------------------
-# 2. SCHEMA INTERPRETATION
-# -----------------------------------------------------------------------------
-# All five scales run low -> high in option order, so every one is `low_first`.
-# Verified against the live form rather than assumed: option [0] is «خیلی کم»,
-# «هرگز» and «کاملا مخالفم» respectively, all of which are the low end.
 scales:
-  - name: iwb_extent5
-    match:
-      options_equal: ["خیلی کم", "کم", "متوسط", "زیاد", "خیلی زیاد"]
+  - name: bis4
+    match: {all: [{option_count: {min: 4, max: 4}}, {options_include_any: ["اکثر اوقات"]}]}
+    coding: low_first
+  - name: burnout5
+    match: {all: [{option_count: {min: 5, max: 5}}, {options_include_any: ["خیلی کم"]}]}
+    coding: low_first
+  - name: rcope4
+    match: {all: [{option_count: {min: 4, max: 4}}, {options_include_any: ["هیچ‌وقت"]}]}
+    coding: low_first
+  - name: scs5
+    match: {all: [{option_count: {min: 5, max: 5}}, {options_include_any: ["نه مخالف نه موافق"]}]}
+    coding: low_first
+  - name: cerq5
+    match: {all: [{option_count: {min: 5, max: 5}}, {options_include_any: ["برخی اوقات"]}]}
     coding: low_first
 
-  - name: km_frequency5
-    match:
-      options_equal: ["هرگز", "به ندرت", "بعضی اوقات", "اغلب", "همواره"]
-    coding: low_first
-
-  # Q54, Q59, Q60 — «ب ندرت» on the live form. Same meaning, different string,
-  # therefore a different signature. Do not merge with km_frequency5.
-  - name: km_frequency5_typo
-    match:
-      options_equal: ["هرگز", "ب ندرت", "بعضی اوقات", "اغلب", "همواره"]
-    coding: low_first
-
-  - name: ai_agreement5
-    match:
-      options_equal: ["کاملا مخالفم", "مخالفم", "متوسط", "موافقم", "کاملا موافقم"]
-    coding: low_first
-
-  # Q75 — «کاملاموافقم», missing the space. Same treatment.
-  - name: ai_agreement5_typo
-    match:
-      options_equal: ["کاملا مخالفم", "مخالفم", "متوسط", "موافقم", "کاملاموافقم"]
-    coding: low_first
-
-# Every construct matches by explicit id list. Matching by `{scale: …}` would
-# strand the four misspelled items, and the three instruments are contiguous
-# id blocks anyway, so the lists are readable and checkable by eye.
-#
-# `reverse_when` may not be an empty list — `{never: true}` is how a construct
-# states that none of its items are reversed.
 constructs:
-  # ===== پرسشنامه رفتار نوآورانه — Q7–Q30 =====
-  - key: iwb_exploration
-    label: "کاوش فرصت‌ها و جست‌وجوی ایده‌های تازه"
-    traits: [iwb_exploration]
-    match:
-      question_id_in: ["questionId7", "questionId8", "questionId9",
-                       "questionId10", "questionId11"]
-    reverse_when: {never: true}
+  # --- BIS-11 (Patton 1995 second-order factors). Reverse-keyed: the items
+  # worded as planning or self-control (1,7,8,10,12,13,15,20,29,30).
+  - key: imp_attentional
+    label: "تکانشگری توجهی"
+    traits: [imp_attentional]
+    match: {question_id_in: ["msc_1_6_5", "msc_1_6_6", "msc_1_6_9", "msc_1_6_11", "msc_1_6_20", "msc_1_6_24", "msc_1_6_26", "msc_1_6_28"]}
+    reverse_when: {question_id_in: ["msc_1_6_20"]}
+  - key: imp_motor
+    label: "تکانشگری حرکتی"
+    traits: [imp_motor]
+    match: {question_id_in: ["msc_1_6_2", "msc_1_6_3", "msc_1_6_4", "msc_1_6_16", "msc_1_6_17", "msc_1_6_19", "msc_1_6_21", "msc_1_6_22", "msc_1_6_23", "msc_1_6_25", "msc_1_6_30"]}
+    reverse_when: {question_id_in: ["msc_1_6_30"]}
+  - key: imp_nonplanning
+    label: "بی‌برنامگی"
+    traits: [imp_nonplanning]
+    match: {question_id_in: ["msc_1_6_1", "msc_1_6_7", "msc_1_6_8", "msc_1_6_10", "msc_1_6_12", "msc_1_6_13", "msc_1_6_14", "msc_1_6_15", "msc_1_6_18", "msc_1_6_27", "msc_1_6_29"]}
+    reverse_when: {question_id_in: ["msc_1_6_1", "msc_1_6_7", "msc_1_6_8", "msc_1_6_10", "msc_1_6_12", "msc_1_6_13", "msc_1_6_15", "msc_1_6_29"]}
 
-  - key: iwb_generation
-    label: "تولید ایده و راه‌حل تازه"
-    traits: [iwb_generation]
-    # REVIEW: 3 items — alpha is unstable below 4. `make analyze` will report a
-    # correlation rather than a reliability coefficient here, which is correct.
-    match:
-      question_id_in: ["questionId12", "questionId13", "questionId14"]
-    reverse_when: {never: true}
+  # --- Burnout: every item worded in the burnout direction.
+  - key: bo_emotional_exhaustion
+    label: "فرسودگی شغلی: خستگی عاطفی"
+    traits: [bo_emotional_exhaustion]
+    match: {question_id_in: ["msc_1_7_1", "msc_1_7_2", "msc_1_7_3", "msc_1_7_4", "msc_1_7_5", "msc_1_7_6", "msc_1_7_7", "msc_1_7_8", "msc_1_7_9"]}
+  - key: bo_reduced_accomplishment
+    label: "فرسودگی شغلی: کاهش احساس کارآمدی"
+    traits: [bo_reduced_accomplishment]
+    match: {question_id_in: ["msc_1_7_10", "msc_1_7_11", "msc_1_7_12", "msc_1_7_13", "msc_1_7_14", "msc_1_7_15", "msc_1_7_16", "msc_1_7_17"]}
+  - key: bo_depersonalization
+    label: "فرسودگی شغلی: مسخ شخصیت"
+    traits: [bo_depersonalization]
+    match: {question_id_in: ["msc_1_7_18", "msc_1_7_19", "msc_1_7_20", "msc_1_7_21"]}
 
-  - key: iwb_championing
-    label: "ترویج ایده و همراه‌کردن همکاران"
-    traits: [iwb_championing]
-    match:
-      question_id_in: ["questionId15", "questionId16", "questionId17",
-                       "questionId18", "questionId19", "questionId20"]
-    reverse_when: {never: true}
+  # --- Brief RCOPE
+  - key: rc_positive
+    label: "مقابله‌ی دینی مثبت"
+    traits: [rc_positive]
+    match: {question_id_in: ["msc_1_8_1", "msc_1_8_2", "msc_1_8_3", "msc_1_8_4", "msc_1_8_5", "msc_1_8_6", "msc_1_8_7"]}
+  - key: rc_negative
+    label: "مقابله‌ی دینی منفی"
+    traits: [rc_negative]
+    match: {question_id_in: ["msc_1_8_8", "msc_1_8_9", "msc_1_8_10", "msc_1_8_11", "msc_1_8_12", "msc_1_8_13", "msc_1_8_14"]}
 
-  - key: iwb_implementation
-    label: "اجرای ایده در کلاس و مدرسه"
-    traits: [iwb_implementation]
-    match:
-      question_id_in: ["questionId21", "questionId22", "questionId23",
-                       "questionId24"]
-    reverse_when: {never: true}
+  # --- SCS: each subscale modelled as worded (negative ones are reversed only
+  # when the researcher computes the total).
+  - key: sc_kindness
+    label: "شفقت به خود: مهربانی با خود"
+    traits: [sc_kindness]
+    match: {question_id_in: ["msc_1_9_5", "msc_1_9_12", "msc_1_9_19", "msc_1_9_23", "msc_1_9_26"]}
+  - key: sc_common_humanity
+    label: "شفقت به خود: اشتراکات انسانی"
+    traits: [sc_common_humanity]
+    match: {question_id_in: ["msc_1_9_3", "msc_1_9_7", "msc_1_9_10", "msc_1_9_15"]}
+  - key: sc_mindfulness
+    label: "شفقت به خود: حفظ تعادل"
+    traits: [sc_mindfulness]
+    match: {question_id_in: ["msc_1_9_9", "msc_1_9_14", "msc_1_9_17", "msc_1_9_22"]}
+  - key: sc_self_judgment
+    label: "شفقت به خود: قضاوت و سخت‌گیری بر خود"
+    traits: [sc_self_judgment]
+    match: {question_id_in: ["msc_1_9_1", "msc_1_9_8", "msc_1_9_11", "msc_1_9_16", "msc_1_9_21"]}
+  - key: sc_isolation
+    label: "شفقت به خود: احساس انزوا"
+    traits: [sc_isolation]
+    match: {question_id_in: ["msc_1_9_4", "msc_1_9_13", "msc_1_9_18", "msc_1_9_25"]}
+  - key: sc_over_identification
+    label: "شفقت به خود: غرق شدن در احساس"
+    traits: [sc_over_identification]
+    match: {question_id_in: ["msc_1_9_2", "msc_1_9_6", "msc_1_9_20", "msc_1_9_24"]}
 
-  - key: iwb_sustaining
-    label: "پایداری و بهینه‌سازی نوآوری"
-    traits: [iwb_sustaining]
-    match:
-      question_id_in: ["questionId25", "questionId26", "questionId27",
-                       "questionId28", "questionId29", "questionId30"]
-    reverse_when: {never: true}
+  # --- CERQ (Garnefski), four items per strategy.
+  - key: er_self_blame
+    label: "تنظیم هیجان: سرزنش خود"
+    traits: [er_self_blame]
+    match: {question_id_in: ["msc_1_10_1", "msc_1_10_10", "msc_1_10_19", "msc_1_10_28"]}
+  - key: er_acceptance
+    label: "تنظیم هیجان: پذیرش"
+    traits: [er_acceptance]
+    match: {question_id_in: ["msc_1_10_2", "msc_1_10_11", "msc_1_10_20", "msc_1_10_29"]}
+  - key: er_rumination
+    label: "تنظیم هیجان: نشخوار فکری"
+    traits: [er_rumination]
+    match: {question_id_in: ["msc_1_10_3", "msc_1_10_12", "msc_1_10_21", "msc_1_10_30"]}
+  - key: er_positive_refocusing
+    label: "تنظیم هیجان: توجه مجدد مثبت"
+    traits: [er_positive_refocusing]
+    match: {question_id_in: ["msc_1_10_4", "msc_1_10_13", "msc_1_10_22", "msc_1_10_31"]}
+  - key: er_refocus_planning
+    label: "تنظیم هیجان: تمرکز بر برنامه‌ریزی"
+    traits: [er_refocus_planning]
+    match: {question_id_in: ["msc_1_10_5", "msc_1_10_14", "msc_1_10_23", "msc_1_10_32"]}
+  - key: er_positive_reappraisal
+    label: "تنظیم هیجان: ارزیابی مجدد مثبت"
+    traits: [er_positive_reappraisal]
+    match: {question_id_in: ["msc_1_10_6", "msc_1_10_15", "msc_1_10_24", "msc_1_10_33"]}
+  - key: er_putting_into_perspective
+    label: "تنظیم هیجان: دیدگاه‌پذیری"
+    traits: [er_putting_into_perspective]
+    match: {question_id_in: ["msc_1_10_7", "msc_1_10_16", "msc_1_10_25", "msc_1_10_34"]}
+  - key: er_catastrophizing
+    label: "تنظیم هیجان: فاجعه‌آمیز کردن"
+    traits: [er_catastrophizing]
+    match: {question_id_in: ["msc_1_10_8", "msc_1_10_17", "msc_1_10_26", "msc_1_10_35"]}
+  - key: er_other_blame
+    label: "تنظیم هیجان: سرزنش دیگران"
+    traits: [er_other_blame]
+    match: {question_id_in: ["msc_1_10_9", "msc_1_10_18", "msc_1_10_27", "msc_1_10_36"]}
 
-  # ===== پرسشنامه مدیریت دانایی — Q31–Q68 =====
-  # These items ask about the SCHOOL and its teachers, not about the respondent
-  # personally. The prompt preset says so explicitly; without that the model
-  # answers them as self-report and the two instruments blur together.
-  - key: km_human_capital
-    label: "سرمایه‌ی انسانی و توانمندی معلمان مدرسه"
-    traits: [km_human_capital]
-    match:
-      question_id_in: ["questionId31", "questionId32", "questionId33",
-                       "questionId34", "questionId35", "questionId36",
-                       "questionId37", "questionId38", "questionId39",
-                       "questionId40"]
-    reverse_when: {never: true}
-
-  - key: km_socialization
-    label: "تبادل دانش در تعامل‌های رودررو و غیررسمی"
-    traits: [km_socialization]
-    match:
-      question_id_in: ["questionId41", "questionId42", "questionId43",
-                       "questionId44", "questionId45", "questionId46"]
-    reverse_when: {never: true}
-
-  - key: km_externalization
-    label: "مستندسازی و در‌دسترس‌قرار‌دادن دانش"
-    traits: [km_externalization]
-    match:
-      question_id_in: ["questionId47", "questionId48", "questionId49",
-                       "questionId50", "questionId51", "questionId52",
-                       "questionId53"]
-    reverse_when: {never: true}
-
-  - key: km_combination
-    label: "سامانه‌ها و زیرساخت‌های ذخیره و توزیع دانش"
-    traits: [km_combination]
-    match:                                # includes the «ب ندرت» items 54, 59, 60
-      question_id_in: ["questionId54", "questionId55", "questionId56",
-                       "questionId57", "questionId58", "questionId59",
-                       "questionId60"]
-    reverse_when: {never: true}
-
-  - key: km_internalization
-    label: "به‌کارگیری و درونی‌کردن دانش تازه"
-    traits: [km_internalization]
-    match:
-      question_id_in: ["questionId61", "questionId62", "questionId63",
-                       "questionId64", "questionId65", "questionId66",
-                       "questionId67", "questionId68"]
-    # Q62 asks how far teachers RESIST new methods and knowledge. A high answer
-    # means a LOW level of the construct — the one reversed item on this form.
-    reverse_when:
-      question_id_in: ["questionId62"]
-
-  # ===== پرسشنامه هوش مصنوعی — Q69–Q91 =====
-  - key: ai_awareness
-    label: "آگاهی و درک از هوش مصنوعی"
-    traits: [ai_awareness]
-    match:
-      question_id_in: ["questionId69", "questionId70", "questionId71",
-                       "questionId72", "questionId73", "questionId74"]
-    reverse_when: {never: true}
-
-  - key: ai_use
-    label: "به‌کارگیری ابزارهای هوش مصنوعی"
-    traits: [ai_use]
-    match:                                # includes the «کاملاموافقم» item 75
-      question_id_in: ["questionId75", "questionId76", "questionId77",
-                       "questionId78", "questionId79", "questionId80",
-                       "questionId81"]
-    reverse_when: {never: true}
-
-  - key: ai_evaluate
-    label: "ارزیابی و نقد خروجی هوش مصنوعی"
-    traits: [ai_evaluate]
-    match:
-      question_id_in: ["questionId82", "questionId83", "questionId84",
-                       "questionId85", "questionId86"]
-    reverse_when: {never: true}
-
-  - key: ai_ethics
-    label: "اخلاق و مسئولیت در کاربرد هوش مصنوعی"
-    traits: [ai_ethics]
-    match:
-      question_id_in: ["questionId87", "questionId88", "questionId89",
-                       "questionId90", "questionId91"]
-    reverse_when: {never: true}
-
-# Answered from the persona record, never by the LLM. Each `value` must render
-# to one of that question's option strings exactly — these are radio groups, and
-# static answers are not fuzzy-matched before being clicked.
-# `exclude_from_psychometrics` keeps demographics out of the reliability and
-# response-style statistics, where they do not belong.
 static_answers:
-  - name: age_band
+  - name: consent
     match: {question_id: "questionId1"}
-    value: "{{ persona.demographics.age_band }}"
+    value: "بله، مطالب فوق را مطالعه کرده‌ام و با شرکت در این پژوهش موافقم."
     exclude_from_psychometrics: true
-
-  - name: gender
-    match: {question_id: "questionId2"}
-    value: "{{ persona.demographics.gender }}"
-    exclude_from_psychometrics: true
-
-  - name: marital_status
-    match: {question_id: "questionId3"}
-    value: "{{ persona.demographics.marital_status }}"
-    exclude_from_psychometrics: true
-
-  - name: education
-    match: {question_id: "questionId4"}
-    value: "{{ persona.demographics.education }}"
-    exclude_from_psychometrics: true
-
-  - name: tenure
-    match: {question_id: "questionId5"}
-    value: "{{ persona.demographics.tenure }}"
-    exclude_from_psychometrics: true
-
-  - name: employment
-    match: {question_id: "questionId6"}
-    value: "{{ persona.demographics.employment }}"
-    exclude_from_psychometrics: true
+  - {name: gender, match: {question_id: "questionId2"}, value: "{{ persona.demographics.gender }}", exclude_from_psychometrics: true}
+  - {name: age_band, match: {question_id: "questionId3"}, value: "{{ persona.demographics.age_band }}", exclude_from_psychometrics: true}
+  - {name: education, match: {question_id: "questionId4"}, value: "{{ persona.demographics.education }}", exclude_from_psychometrics: true}
+  - {name: marital_status, match: {question_id: "questionId5"}, value: "{{ persona.demographics.marital_status }}", exclude_from_psychometrics: true}
 
 skip: []
 
 # -----------------------------------------------------------------------------
-# 3. ANSWERING POLICY
-# -----------------------------------------------------------------------------
 answering:
-  # One request per construct, items shuffled. The deliberate guard against the
-  # self-consistency that inflates alpha. The largest construct here is 10 items,
-  # comfortably inside one JSON response.
   chunk_by: construct
   shuffle_within_chunk: true
-
   temperature: {min: 0.55, max: 0.85}
-
   normalization:
     unicode: NFKC
     fold_arabic_to_persian: true
     zwnj: strip
-    strip_trailing: ".,؛،۔"
-
+    strip_trailing: ".,;:"
   fuzzy: {algorithm: ratio, min_score: 86}
-
   completeness:
-    # MUST be 1.0. Porsa validates every question on every page before it will
-    # POST, so a set accepted at 0.95 is accepted in phase 3 and then fails at
-    # the very last click in phase 4.
+    # Porsa refuses the page silently on any blank required field (KNOWLEDGE).
     min_ratio: 1.0
     denominator: answerable
-    max_retries: 2
+    max_retries: 8
     retry_scope: failed_constructs_only
-
-  careless:
-    enabled: true
-    anchor_stickiness: 0.70
-    drift: [-1, 1]
-    apply_static_answers: true
-
+  careless: {enabled: true, anchor_stickiness: 0.70, drift: [-1, 1], apply_static_answers: true}
+  # Many 4-item CERQ/SCS subscales: same remedy as earlier forms against
+  # alphas above 0.95.
+  item_noise: {p: 0.30}
   reverse_tags: {direct: "[مستقیم]", reverse: "[معکوس]"}
 
-# The acquiescence mean of +0.35 puts most respondents in the first rule, which
-# is the second half of the positive skew — applied as response STYLE, not as a
-# trait, so it nudges borderline items without flattening the scales.
 response_style_nudges:
   rules:
-    - {when: "acquiescence > 0.30",
-       text: "در گویه‌های مرزی کمی به سمت موافقت و گزینه‌های بالاتر متمایل می‌شوی."}
-    - {when: "acquiescence < -0.30",
-       text: "در گویه‌های مرزی کمی محتاط‌تری و به گزینه‌های پایین‌تر متمایل می‌شوی."}
-    - {when: "extreme_response > 0.30",
-       text: "هرجا گزینه‌ای واقعاً با حال‌وروزت می‌خواند، راحت سرِ طیف را انتخاب می‌کنی."}
-    - {when: "extreme_response < -0.30",
-       text: "معمولاً گزینه‌های میانی را به دو سرِ طیف ترجیح می‌دهی."}
-  default: "سبک پاسخ‌دهی تو عادی و متعادل است، با تمایلی ملایم به نگاه مثبت."
+    - {when: "acquiescence > 0.30", text: "در گویه‌های مرزی کمی به سمت گزینه‌های بالاتر متمایل می‌شوی."}
+    - {when: "acquiescence < -0.30", text: "در گویه‌های مرزی کمی محتاط‌تری و به گزینه‌های پایین‌تر متمایل می‌شوی."}
+    - {when: "extreme_response > 0.30", text: "هرجا گویه‌ای واقعاً با حال‌وروزت می‌خواند، راحت سرِ طیف را انتخاب می‌کنی."}
+    - {when: "extreme_response < -0.30", text: "معمولاً گزینه‌های میانی را به دو سرِ طیف ترجیح می‌دهی."}
+  default: "سبک پاسخ‌دهی تو عادی و متعادل است."
 
-# -----------------------------------------------------------------------------
-# 4. ANALYSIS
-# -----------------------------------------------------------------------------
 analysis:
   reverse_keys_from: config
   warn_on_sign_disagreement: true
