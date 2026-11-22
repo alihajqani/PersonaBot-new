@@ -67,7 +67,7 @@ class Settings(BaseSettings):
     clients_dir: Path | None = None
 
     # ===== LLM BACKEND =====
-    ai_provider: Literal["gemini", "vllm", "claude_code"] = "gemini"
+    ai_provider: Literal["gemini", "vllm", "claude_code", "fumllm"] = "gemini"
 
     gemini_model_name: str = "gemini-2.5-pro"
     gemini_proxy: str | None = None
@@ -82,6 +82,17 @@ class Settings(BaseSettings):
     claude_cli_path: str = "claude"
     claude_cli_model: str = "claude-opus-5-5"
     claude_cli_effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
+
+    # AI_PROVIDER=fumllm: Ferdowsi University's Gemma gateway. Not
+    # OpenAI-compatible; it rate-limits each key to one request *start* per
+    # ~5 s. See docs/specs/2026-11-22-fumllm-backend-design.md.
+    fumllm_base_url: str = "https://fumllm.um.ac.ir"
+    fumllm_api_key: SecretStr = SecretStr("")
+    fumllm_server_id: int = 1
+    fumllm_min_interval_seconds: float = Field(default=6.0, ge=0)
+    # The host resolves only on the campus DNS, and an AAAA lookup can hang
+    # ~15 s behind a TUN-mode proxy; binding 0.0.0.0 uses A records only.
+    fumllm_force_ipv4: bool = True
 
     llm_timeout_seconds: int = Field(default=180, gt=0)
     llm_max_retries: int = Field(default=3, ge=0)
@@ -316,6 +327,8 @@ class Settings(BaseSettings):
             )
         if self.ai_provider == "vllm" and not self.vllm_model_name:
             raise ConfigError("AI_PROVIDER=vllm but VLLM_MODEL_NAME is not set.")
+        if self.ai_provider == "fumllm" and not self.fumllm_api_key.get_secret_value().strip():
+            raise ConfigError("AI_PROVIDER=fumllm but FUMLLM_API_KEY is not set in .env.")
         if self.ai_provider == "claude_code" and not shutil.which(self.claude_cli_path):
             raise ConfigError(
                 f"AI_PROVIDER=claude_code but {self.claude_cli_path!r} is not on PATH. "

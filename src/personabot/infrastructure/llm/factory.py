@@ -14,6 +14,7 @@ import re
 from personabot.errors import ConfigError, LLMResponseError
 from personabot.infrastructure.llm.claude_code import ClaudeCodeClient
 from personabot.infrastructure.llm.client import LLMClient
+from personabot.infrastructure.llm.fumllm import FumLLMClient
 from personabot.infrastructure.llm.gemini import GeminiClient, require_proxy_support
 from personabot.infrastructure.llm.keypool import AsyncKeyPool
 from personabot.infrastructure.llm.openai_compat import OpenAICompatClient
@@ -74,6 +75,14 @@ def build_llm_client(settings: Settings) -> LLMClient:
             settings.concurrent_llm_tasks,
         )
         return ClaudeCodeClient(settings)
+
+    if settings.ai_provider == "fumllm":
+        log.info(
+            "LLM: FUM LLM | %s | server_id=%d | one request start per %.1fs | concurrency=%d",
+            settings.fumllm_base_url, settings.fumllm_server_id,
+            settings.fumllm_min_interval_seconds, settings.concurrent_llm_tasks,
+        )
+        return FumLLMClient(settings)
 
     raise ConfigError(f"Unknown AI_PROVIDER={settings.ai_provider!r}")
 
