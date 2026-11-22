@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING, Any, Sequence
 from personabot.domain.answer_validation import AnswerValidator, check_completeness
 from personabot.domain.instrument import Instrument
 from personabot.domain.models import Persona, PhaseResult, Question
-from personabot.domain.scenarios import PERSONA_FIELD, SCENARIO_FIELD
+from personabot.domain.scenarios import DAY_STATE_FIELD, PERSONA_FIELD, SCENARIO_FIELD
 from personabot.errors import PersonaBotError
 from personabot.infrastructure.llm.client import LLMClient
 from personabot.infrastructure.llm.factory import parse_json_response
@@ -54,6 +54,13 @@ def careless_rng(persona_id: str) -> random.Random:
     respondent a different straight line every time.
     """
     return random.Random(zlib.crc32(persona_id.encode("utf-8")))
+
+
+def day_state_for(persona_id: str, states: Sequence[str]) -> str | None:
+    """The persona's day, the same for each of its constructs and on every re-run."""
+    if not states:
+        return None
+    return careless_rng(f"{persona_id}/day-state").choice(list(states))
 
 
 def _questions_for_prompt(
@@ -87,6 +94,7 @@ async def _answer_construct(
     renderer: PromptRenderer,
     validator: AnswerValidator,
     scenario: ScenarioSpec | None = None,
+    day_state: str | None = None,
 ) -> dict[str, str]:
     """Ask for one construct's answers and validate them."""
     items = list(questions)
@@ -109,9 +117,16 @@ async def _answer_construct(
         "questions": _questions_for_prompt(items, instrument, construct),
         # Only the vignette's text: its design factors stay out of the prompt.
         "scenario": {"key": scenario.key, "text": scenario.text} if scenario else None,
+        "day_state": day_state,
     }
 
     system_prompt, user_prompt = renderer.render_pair("answers", **variables)
+    if day_state and day_state not in system_prompt and day_state not in user_prompt:
+        log.warning(
+            "  [%s/%s] answering.day_states is set but this survey's answer templates "
+            "do not show `day_state`; add the base pack's `day` block.",
+            persona.id, construct.key,
+        )
     temperature_range = instrument.spec.answering.temperature
     temperature = random.uniform(temperature_range.min, temperature_range.max)
 
@@ -153,10 +168,13 @@ async def generate_for_persona(
 ) -> dict[str, str]:
     """Produce a complete answer set for one persona."""
     scenario = instrument.scenario_for(persona)
+    day_state = day_state_for(persona.id, instrument.spec.answering.day_states)
     answers: dict[str, str] = dict(instrument.static_answers(persona))
     if scenario is not None:
         # Phase 4 reads this to spend the set only on a session that drew it.
         answers[SCENARIO_FIELD] = scenario.key
+    if day_state is not None:
+        answers[DAY_STATE_FIELD] = day_state  # metadata, never submitted
 
     careless_config = instrument.spec.answering.careless
     if careless_config.enabled and persona.is_careless:
@@ -176,6 +194,7 @@ async def generate_for_persona(
                     construct, questions, persona,
                     instrument=instrument, client=client,
                     renderer=renderer, validator=validator, scenario=scenario,
+                    day_state=day_state,
                 )
             except PersonaBotError as exc:
                 log.error("[%s] construct %r failed: %s", persona.id, construct.key, exc)

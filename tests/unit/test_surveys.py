@@ -12,6 +12,7 @@ import random
 
 import pytest
 
+from personabot.application.generate_answers import day_state_for
 from personabot.domain.instrument import Instrument
 from personabot.domain.sampling import PopulationSampler
 from personabot.infrastructure.prompts.renderer import build_renderer
@@ -116,6 +117,7 @@ class TestEverySurvey:
                     for q in questions
                 ],
                 scenario={"key": scenario.key, "text": scenario.text} if scenario else None,
+                day_state=day_state_for(persona.id, spec.answering.day_states),
             )
             assert questions[0].question_id in user
 

@@ -44,6 +44,13 @@ honestly reflect these):
 **Your response style:** {{ response_style_text }}
 {% endblock %}
 
+{% block day %}
+{% if day_state %}
+**Your day today** (the day you are filling in this questionnaire): {{ day_state }}
+This is today's mood, not your lasting character: let it nudge the items about how you have been feeling lately, no more.
+{% endif %}
+{% endblock %}
+
 {% block scenario %}
 {% if scenario %}
 ---

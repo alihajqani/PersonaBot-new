@@ -98,7 +98,7 @@ comments.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `AI_PROVIDER` | `gemini` | `gemini`, `vllm` (any OpenAI-compatible endpoint) or `claude_code` (the local Claude Code CLI) |
+| `AI_PROVIDER` | `gemini` | `gemini`, `vllm` (any OpenAI-compatible endpoint), `claude_code` (the local Claude Code CLI) or `fumllm` (Ferdowsi University's Gemma gateway) |
 | `GEMINI_API_KEY_1`, `_2`, … | — | Any number of keys; gaps in the numbering are fine |
 | `GEMINI_MODEL_NAME` | `gemini-2.5-pro` | Model for both phases |
 | `GEMINI_PROXY` | — | `http://…`, `https://…` or `socks5://…`; applies to Gemini calls only |
@@ -109,6 +109,7 @@ comments.
 | `PERSONA_BATCH_SIZE` | `10` | Personas written per LLM request in phase 2 |
 | `VLLM_BASE_URL`, `VLLM_MODEL_NAME`, `VLLM_API_KEY` | — | For `AI_PROVIDER=vllm` |
 | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_MODEL`, `CLAUDE_CLI_EFFORT` | `claude`, `claude-opus-5-5`, model default | For `AI_PROVIDER=claude_code` |
+| `FUMLLM_API_KEY`, `FUMLLM_BASE_URL`, `FUMLLM_SERVER_ID`, `FUMLLM_MIN_INTERVAL_SECONDS`, `FUMLLM_FORCE_IPV4` | —, `https://fumllm.um.ac.ir`, `1`, `6`, `True` | For `AI_PROVIDER=fumllm` |
 
 **Concurrency**
 
@@ -661,8 +662,19 @@ answering:
     max_retries: 2
     retry_scope: failed_constructs_only           # or whole_persona
   careless: {enabled: true, anchor_stickiness: 0.70, drift: [-1, 1], apply_static_answers: true}
+  item_noise: {p: 0.0}             # each item moves one scale step with probability p
+  day_states:                      # one per persona, shown with every construct; [] = off
+    - "امروز شیفت شب سنگینی داشتی و خسته‌ای."
+    - "امروز روز آرامی بود و خوب خوابیده‌ای."
   reverse_tags: {direct: "[مستقیم]", reverse: "[معکوس]"}
 ```
+
+`day_states` is the variation a backend without temperature (`fumllm`,
+`claude_code`) cannot give: each persona draws one sentence (seeded by its id,
+so re-runs and every construct agree), it appears in the answer prompt's `day`
+block, and the answer file records it as `_day_state`. Keep the states mild and
+plausible for the population; they shift the mood-related items by a point or
+two.
 
 ### `response_style_nudges`
 
@@ -815,6 +827,16 @@ implements `parse_page`/`advance` (extraction) and `fill_page`/`advance`/`detect
   hooks and MCP servers are off. Temperature cannot be set. Each phase ends with
   a log line giving the number of calls and their total cost, so a pilot with
   `NUM_PERSONAS=5` prices the whole run.
+* **FUM LLM.** `AI_PROVIDER=fumllm` with `FUMLLM_API_KEY` sends each generation
+  to Ferdowsi University's Gemma gateway (`/llm/query_unified`). The gateway
+  lets one request per key *start* every ~5 s, so starts are spaced
+  `FUMLLM_MIN_INTERVAL_SECONDS` apart (requests still overlap in flight; keep
+  `CONCURRENT_LLM_TASKS` at 3-4) and its «Please wait» 401 is retried, not
+  treated as a bad key. The host is campus-internal, so the client ignores
+  `HTTPS_PROXY` and uses IPv4 only. There is no temperature — the same prompt
+  gives the same answers — so set `answering.day_states`. Throughput is one
+  request per interval: a survey with 23 constructs takes about 23 × 6 s ≈
+  2.5 minutes per respondent.
 
 ## 13. Tor
 

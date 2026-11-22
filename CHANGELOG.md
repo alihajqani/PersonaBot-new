@@ -10,6 +10,18 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
 
 ### Added
 
+- **`AI_PROVIDER=fumllm`**: Ferdowsi University's Gemma gateway
+  (`/llm/query_unified`, `X-API-Key`). Request starts are spaced
+  `FUMLLM_MIN_INTERVAL_SECONDS` (default 6) apart across all tasks, the
+  gateway's «Please wait» 401 is retried after the delay it names (not counted
+  against `LLM_MAX_RETRIES`), other 401s fail at once; `HTTPS_PROXY` is ignored
+  and IPv4 forced for the campus-internal host. Logs calls and tokens when a
+  phase ends. `FUMLLM_API_KEY`, `FUMLLM_BASE_URL`, `FUMLLM_SERVER_ID`,
+  `FUMLLM_FORCE_IPV4`. Design: `docs/specs/2026-11-22-fumllm-backend-design.md`.
+- **`answering.day_states`**: a list of one-sentence days; each persona draws
+  one (seeded by its id), every construct's prompt shows it (`{% block day %}`
+  in both base packs) and the answer file records it as `_day_state`. Gives a
+  greedy backend the variation temperature used to. Off when empty.
 - **Human pacing** (`form.pacing` in `survey.yaml`). `duration_minutes:
   [low, high]` makes each submission last a random time in that range, with a
   random pause after every page (its share of the time left × 0.4–1.6; the last

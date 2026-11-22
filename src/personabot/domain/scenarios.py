@@ -22,6 +22,8 @@ from personabot.survey.spec import ScenarioSpec
 SCENARIO_FIELD = "_scenario"
 # Which persona an answer file was written for — metadata, never submitted.
 PERSONA_FIELD = "_persona"
+# The day state (`answering.day_states`) the answers were written under.
+DAY_STATE_FIELD = "_day_state"
 
 # «4.در سازمان…», «۴. در سازمان…», «4) …». Digits are folded to ASCII first.
 _LEADING_NUMBER = re.compile(r"^\s*(\d{1,3})\s*[.\-)٫۔]")

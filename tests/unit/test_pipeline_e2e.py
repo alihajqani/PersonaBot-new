@@ -276,6 +276,63 @@ class TestAnswerGeneration:
         assert not list((settings.personas_dir / "inprogress").glob("*.json"))
 
 
+class TestDayStates:
+    STATES = ["روز آرامی بود.", "شیفت شب سنگینی داشتم.", "با همکارم بحثم شد."]
+
+    def test_the_draw_depends_only_on_the_persona(self):
+        first = generate_answers.day_state_for("persona_7", self.STATES)
+        assert first in self.STATES
+        assert all(
+            generate_answers.day_state_for("persona_7", self.STATES) == first
+            for _ in range(5)
+        )
+        drawn = {generate_answers.day_state_for(f"persona_{i}", self.STATES) for i in range(60)}
+        assert drawn == set(self.STATES)
+
+    def test_none_configured_none_drawn(self):
+        assert generate_answers.day_state_for("persona_1", []) is None
+
+    async def test_every_construct_of_a_persona_sees_the_same_day(
+        self, settings, spec, instrument, renderer, monkeypatch
+    ):
+        monkeypatch.setattr(spec.answering, "day_states", self.STATES)
+        monkeypatch.setattr(spec.answering.careless, "enabled", False)
+        await generate_personas.run(
+            workspace=settings, client=StubLLM(), renderer=renderer, count=1, seed=3,
+        )
+        seen: list[str] = []
+
+        async def capture(construct, questions, persona, **kwargs):
+            seen.append(kwargs["day_state"])
+            return {}
+
+        monkeypatch.setattr(generate_answers, "_answer_construct", capture)
+        monkeypatch.setattr(spec.answering.completeness, "max_retries", 0)
+        await generate_answers.run(
+            workspace=settings, instrument=instrument, client=StubLLM(), renderer=renderer
+        )
+        assert len(seen) == len(instrument.grouped_by_construct())
+        assert len(set(seen)) == 1 and seen[0] in self.STATES
+
+    async def test_the_answer_file_records_the_day(
+        self, settings, spec, instrument, renderer, monkeypatch
+    ):
+        monkeypatch.setattr(spec.answering, "day_states", self.STATES)
+        await generate_personas.run(
+            workspace=settings, client=StubLLM(), renderer=renderer, count=2, seed=3,
+        )
+        await generate_answers.run(
+            workspace=settings, instrument=instrument, client=StubLLM(), renderer=renderer
+        )
+        written = list(settings.answers_dir.glob("*.json"))
+        assert written
+        for path in written:
+            payload = read_json(path)
+            assert payload["_day_state"] == generate_answers.day_state_for(
+                payload["_persona"], self.STATES
+            )
+
+
 class TestStatusCommand:
     def test_classifies_complete_partial_and_corrupt(self, settings, instrument):
         from personabot.application.status import build_report

@@ -6,6 +6,7 @@
     survey.prompt.role              — who the respondent is
     survey.prompt.answer_rules      — survey-specific rules, appended to the list
     survey.prompt.scenario_preamble — framing shown before a vignette's text
+    day_state (answering.day_states) — one sentence about the respondent's day
 
   Override any block from surveys/<id>/prompts/answers.system.j2:
     {% extends "base/answers.system.j2" %}
@@ -47,6 +48,13 @@
 
 {% block style %}
 **سبک پاسخ‌دهی تو:** {{ response_style_text }}
+{% endblock %}
+
+{% block day %}
+{% if day_state %}
+**حال‌وروز امروزت** (همین امروز که پرسش‌نامه را پر می‌کنی): {{ day_state }}
+این حال امروز توست، نه شخصیت همیشگی‌ات: بگذار روی گویه‌هایی که به حس و حال این روزهایت مربوط‌اند کمی اثر بگذارد، نه بیشتر.
+{% endif %}
 {% endblock %}
 
 {% block scenario %}

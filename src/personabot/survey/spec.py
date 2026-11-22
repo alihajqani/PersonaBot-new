@@ -472,6 +472,10 @@ class AnsweringSpec(_Base):
     completeness: CompletenessSpec = Field(default_factory=CompletenessSpec)
     careless: CarelessSpec = Field(default_factory=CarelessSpec)
     item_noise: ItemNoiseSpec = Field(default_factory=ItemNoiseSpec)
+    # One sentence about the respondent's day, drawn per persona (seeded by its
+    # id) and shown with every construct. Variation for greedy backends that
+    # cannot sample; empty = off.
+    day_states: list[str] = Field(default_factory=list)
     reverse_tags: ReverseTagsSpec = Field(default_factory=ReverseTagsSpec)
 
 

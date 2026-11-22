@@ -24,6 +24,7 @@ ANSWER_VARS = dict(
     reverse_tags={"direct": "[مستقیم]", "reverse": "[معکوس]"},
     questions=[{"id": "q1", "text": "از کارم راضی‌ام", "options": ["بله", "خیر"], "direction": None}],
     scenario=None,
+    day_state=None,
 )
 
 
@@ -96,6 +97,25 @@ class TestPersianBasePack:
             "answers.system.j2", **variables
         )
         assert "«فرض کنید»" in text and "«متن سناریو»" in text
+
+    def test_a_day_state_is_shown_when_drawn(self, tmp_path):
+        variables = {**ANSWER_VARS, "day_state": "امروز با یک همکار بحثم شد."}
+        text = _renderer(tmp_path).render("answers.system.j2", **variables)
+        assert "امروز با یک همکار بحثم شد." in text
+
+    def test_no_day_state_no_section(self, tmp_path):
+        text = _renderer(tmp_path).render("answers.system.j2", **ANSWER_VARS)
+        assert "حال‌وروز امروز" not in text
+
+    def test_the_english_pack_shows_the_day_state_too(self, tmp_path):
+        override = tmp_path / "prompts"
+        override.mkdir()
+        base = PROMPTS / "base" / "en"
+        renderer = PromptRenderer([override, base], base_dir=base, globals={"survey": _survey()})
+        text = renderer.render(
+            "answers.system.j2", **{**ANSWER_VARS, "day_state": "You slept badly."}
+        )
+        assert "You slept badly." in text
 
     def test_persona_sections_come_from_the_survey(self, tmp_path):
         text = _renderer(
