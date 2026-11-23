@@ -53,6 +53,11 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
 
 ### Fixed
 
+- **A browser context that will not close no longer freezes phase 4.** Behind
+  Tor three sessions in a row hung in `context.close()` right after the form was
+  confirmed, so their answer files never reached `done/`, nothing was logged and
+  no further session opened. Closing now has a 30 s timeout and a warning.
+
 - **Porsline: sessions that started before the form had rendered** failed at
   once with «Clicked «شروع» but no question ever rendered» — the SPA can sit on
   its loader after navigation goes idle (11 of 22 sessions on a busy server).

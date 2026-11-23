@@ -9,6 +9,7 @@ time and buys nothing extra.
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Any, AsyncIterator
@@ -29,6 +30,29 @@ async def _abort_heavy_assets(route: Any) -> None:
         await route.abort()
     else:
         await route.continue_()
+
+
+#: Seconds a context may take to close before it is abandoned.
+_CLOSE_TIMEOUT_SECONDS = 30.0
+
+
+async def _close_context(context: Any, label: str) -> None:
+    """Close a context without ever blocking the run.
+
+    A submitted response is already on the platform; a context that will not
+    close (seen 2026-11-23 behind Tor, three sessions in a row) must not stop the
+    worker from recording it and taking the next answer file.
+    """
+    from playwright.async_api import Error as PlaywrightError
+
+    try:
+        await asyncio.wait_for(context.close(), timeout=_CLOSE_TIMEOUT_SECONDS)
+    except asyncio.TimeoutError:
+        log.warning("%s: browser context did not close within %.0fs; abandoned.",
+                    label, _CLOSE_TIMEOUT_SECONDS)
+    except PlaywrightError as exc:
+        log.warning("%s: closing the browser context failed: %s", label,
+                    (str(exc).strip().splitlines() or [""])[0])
 
 
 @dataclass(frozen=True, slots=True)
@@ -139,7 +163,7 @@ class BrowserFactory:
                 await context.route("**/*", _abort_heavy_assets)
             yield Circuit(context=context, proxy=proxy)
         finally:
-            await context.close()
+            await _close_context(context, label)
 
     @asynccontextmanager
     async def context(self, *, label: str = "ctx") -> AsyncIterator[Any]:
