@@ -58,6 +58,10 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
 
 ### Fixed
 
+- **Persona replies in JSON-object mode.** A reply holding its personas under
+  any single key, or a lone persona object (a batch of one), is no longer
+  dropped as «no prose»; seen with DeepSeek through TokenRouter (`vllm`
+  provider).
 - **Porsline: sessions that started before the form had rendered** failed at
   once with «Clicked «شروع» but no question ever rendered» — the SPA can sit on
   its loader after navigation goes idle (11 of 22 sessions on a busy server).

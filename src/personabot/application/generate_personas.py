@@ -82,6 +82,31 @@ def next_start_index(personas_dir: Path) -> int:
     return highest + 1
 
 
+def persona_entries(payload: Any) -> list[Any]:
+    """The persona objects in a parsed reply, whatever wrapper the model chose.
+
+    The prompt asks for an array. A backend in JSON-object mode cannot return
+    one, so the array arrives under some key (``personas`` or another), and a
+    batch of one may arrive as the persona object itself.
+    """
+    if isinstance(payload, list):
+        return payload
+    if isinstance(payload, dict):
+        if "id" in payload and "details" in payload:
+            return [payload]
+        if isinstance(payload.get("personas"), list):
+            return payload["personas"]
+        lists = [value for value in payload.values() if isinstance(value, list)]
+        if len(lists) == 1:
+            return lists[0]
+        if len(lists) > 1:
+            raise LLMError(
+                f"Persona reply holds {len(lists)} lists ({', '.join(payload)}); "
+                f"cannot tell which one is the personas."
+            )
+    raise LLMError(f"Expected a JSON array of personas, got {type(payload).__name__}")
+
+
 async def _generate_batch(
     batch: Sequence[Persona],
     *,
@@ -107,13 +132,8 @@ async def _generate_batch(
     raw = await client.generate(system_prompt, user_prompt, temperature)
     payload = parse_json_response(raw)
 
-    if isinstance(payload, dict):
-        payload = payload.get("personas", [])
-    if not isinstance(payload, list):
-        raise LLMError(f"Expected a JSON array of personas, got {type(payload).__name__}")
-
     details: dict[str, dict[str, str]] = {}
-    for entry in payload:
+    for entry in persona_entries(payload):
         if not isinstance(entry, dict):
             continue
         persona_id = str(entry.get("id", ""))

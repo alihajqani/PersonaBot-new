@@ -149,6 +149,11 @@ Format: **symptom** → cause → what the code does now (where).
 - Geo-blocked ("User location is not supported") → `GEMINI_PROXY`, scoped to
   the Gemini client (httpx transport pinned; SOCKS needs `socksio`).
 - Which key is bad? → `check-keys` (free `count_tokens`, or `--live`).
+- **«model returned no prose» on every persona, no error** → an
+  OpenAI-compatible endpoint in JSON-object mode cannot return the array the
+  prompt asks for; DeepSeek on TokenRouter sent a batch of one as the bare
+  persona object → `persona_entries` accepts an array, the one list inside an
+  object (any key), or a lone `{id, details}` object.
 
 ## Data and method (`domain`, `application`)
 
