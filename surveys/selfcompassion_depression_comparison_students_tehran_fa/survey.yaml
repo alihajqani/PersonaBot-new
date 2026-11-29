@@ -38,10 +38,7 @@ form:
   url: https://survey.porsline.ir/s/GOBVYJeX
   # One question per page: above the page count (54 questions + 5 other pages).
   max_pages: 200
-  # The welcome page promises «کمتر از ۱۰ دقیقه». Not yet agreed with the user.
-  pacing:
-    duration_minutes: [6, 11]
-    start_gap_seconds: [60, 240]
+  # No pacing: user 2026-11-29 asked for 10 at once, no gaps, full speed.
 
 prompt:
   role: "یک دانشجوی ۱۸ تا ۲۹ ساله‌ی یکی از دانشگاه‌های استان تهران"
