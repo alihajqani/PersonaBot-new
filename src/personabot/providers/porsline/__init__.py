@@ -61,6 +61,12 @@ How this form actually behaves
   what it acted on and :meth:`advance` checks whether the SPA already moved,
   otherwise it would click "next" over an unanswered question and skip it.
 
+* **A multiple-choice question is a checkbox group.** Its choices render like
+  radios, with ``role="checkbox"`` instead of ``role="radio"``. Read as radios
+  only, it looked like a statement page and was dropped from the schema
+  (``s/GOBVYJeX``, 2026-11-29). One ``CHOICE`` selector in :data:`_HELPERS`
+  covers both; ticking a box never advances the page.
+
 * **Clicks made during the page transition are silently dropped.** Walking the
   form on a fixed delay produced each question twice, half the clicks doing
   nothing. Navigation therefore waits for the visible question id to *change*
@@ -131,6 +137,7 @@ _RENDER_TIMEOUT_MS = 45_000
 # outcome is called uncertain. A quiet page (nothing sent) is given 15 s.
 _CONFIRM_TIMEOUT_S = 240.0  # 2026-10-22: from home internet, answers took over 90 s
 _COMBOBOX_TIMEOUT_MS = 3_000
+_CHECK_TIMEOUT_MS = 2_000   # a ticked box shows `aria-checked` within this
 _NAV_ATTEMPTS = 3
 # Statement pages a scenario may sit behind (welcome text, instructions).
 _SCENARIO_SCAN_PAGES = 6
@@ -139,6 +146,8 @@ _FUZZY_MIN_SCORE = 85
 # a short name like «تهران» scores 77 against its own option and is rejected.
 # The separator must be followed by a space, so «3.5 ساعت» is left alone.
 _OPTION_NUMBERING = re.compile(r"^\s*[0-9۰-۹٠-٩]+\s*[.)\-]\s+")
+# Between the choices of one checkbox answer, as in the Avalform provider.
+_MULTI_SEPARATOR = " | "
 
 _SUCCESS_SELECTORS = (
     'h1:has-text("سپاس‌گزاریم")',
@@ -218,7 +227,10 @@ _HELPERS = """
   // item); else the wrapper again, keeping only the controls between this
   // label and the next (a group header sharing its first question's wrapper).
   const LABEL = 'label[for^="question-"]';
-  const CONTROL = '[role="radio"], [role="combobox"], textarea, '
+  // A multiple-choice question renders `role="checkbox"` where a single-choice
+  // one renders `role="radio"`; everything else about the two is the same.
+  const CHOICE = '[role="radio"], [role="checkbox"]';
+  const CONTROL = CHOICE + ', [role="combobox"], textarea, '
       + 'input:not([type=hidden]):not([type=radio]):not([type=checkbox])';
   const precedes = (a, b) =>
       !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -265,7 +277,7 @@ _PROBE = "() => {" + _HELPERS + """
       const title = label.querySelector('[class*="title_text"]');
       // A header that owns no control is skipped like a statement page,
       // instead of being reported as a copy of its first question.
-      const choices = [...scope.box.querySelectorAll('[role="radio"]')].filter(scope.owned);
+      const choices = [...scope.box.querySelectorAll(CHOICE)].filter(scope.owned);
       const inputs = [...scope.box.querySelectorAll(
         'input:not([type=hidden]):not([type=radio]):not([type=checkbox]), textarea')]
         .filter(scope.owned);
@@ -277,6 +289,7 @@ _PROBE = "() => {" + _HELPERS + """
           return clean(label ? label.innerText : choice.innerText);
         }),
         answered: choices.some((c) => c.getAttribute('aria-checked') === 'true'),
+        multi: choices.some((c) => c.getAttribute('role') === 'checkbox'),
         inputs: inputs.map((i) => ({ id: i.id, tag: i.tagName.toLowerCase() })),
         // A dropdown is a search <input> inside a Downshift combobox. It looks
         // like a text question, but typed text is only a filter: nothing is
@@ -296,7 +309,7 @@ _PROBE = "() => {" + _HELPERS + """
     signature: questions.map((q) => q.id).join(','),
     questions,
     // Every visible radio on the page, for the extractor's bleed guard.
-    pageRadios: [...document.querySelectorAll('[role="radio"]')].filter(visible).length,
+    pageRadios: [...document.querySelectorAll(CHOICE)].filter(visible).length,
     hasStart: buttons.some((b) => isStart(b) && !inGroup(b)),
     hasSubmit: !!submit && !submit.disabled,
     hasStatement: !!statement,
@@ -528,7 +541,9 @@ class PorslineExtractor(SchemaExtractor):
             )
 
             if options:
-                question_type = QuestionType.RADIO
+                question_type = (
+                    QuestionType.CHECKBOX if entry.get("multi") else QuestionType.RADIO
+                )
             elif entry.get("combobox"):
                 # Opening the menu only reads it; nothing is selected, so the
                 # walk still writes nothing into the live form.
@@ -698,7 +713,10 @@ class PorslineSubmitter(FormSubmitter):
                 continue
 
             try:
-                if entry["options"]:
+                if entry["options"] and entry.get("multi"):
+                    if await self._check_choices(page, question_id, answer, entry["options"]):
+                        filled += 1
+                elif entry["options"]:
                     index = _match_option(answer, entry["options"])
                     if index is None:
                         log.warning(
@@ -778,12 +796,67 @@ class PorslineSubmitter(FormSubmitter):
         """
         await page.locator(f'label[for="question-{question_id}"]').first.evaluate(
             "(label, index) => {" + _HELPERS + """
-                const choices = controlsFor(label, '[role="radio"]');
+                const choices = controlsFor(label, CHOICE);
                 if (!choices[index]) throw new Error('choice ' + index + ' is gone');
                 choices[index].click();
             }""",
             index,
         )
+
+    @staticmethod
+    async def _check_choices(
+        page: Any, question_id: str, answer: str, options: list[str]
+    ) -> bool:
+        """Tick every choice a checkbox answer names. True if any is ticked.
+
+        The answer lists its choices joined by :data:`_MULTI_SEPARATOR`. A box
+        that is already ticked is left alone, because a second click clears it.
+        """
+        indexes: list[int] = []
+        for part in answer.split(_MULTI_SEPARATOR.strip()):
+            index = _match_option(part.strip(), options)
+            if index is None:
+                if part.strip():
+                    log.warning(
+                        "Answer part %r matches none of %s's options %s.",
+                        part.strip(), question_id, options,
+                    )
+                continue
+            if index not in indexes:
+                indexes.append(index)
+        if not indexes:
+            return False
+
+        label = page.locator(f'label[for="question-{question_id}"]').first
+        await label.evaluate(
+            "(label, indexes) => {" + _HELPERS + """
+                const choices = controlsFor(label, CHOICE);
+                for (const index of indexes) {
+                    const choice = choices[index];
+                    if (!choice) throw new Error('choice ' + index + ' is gone');
+                    if (choice.getAttribute('aria-checked') !== 'true') choice.click();
+                }
+            }""",
+            indexes,
+        )
+        # The SPA re-renders `aria-checked` after the click, not during it.
+        count_checked = "(label, indexes) => {" + _HELPERS + """
+                const choices = controlsFor(label, CHOICE);
+                return indexes.filter((index) => choices[index]
+                    && choices[index].getAttribute('aria-checked') === 'true').length;
+            }"""
+        checked = 0
+        for _ in range(_CHECK_TIMEOUT_MS // _POLL_MS):
+            checked = await label.evaluate(count_checked, indexes)
+            if checked == len(indexes):
+                break
+            await page.wait_for_timeout(_POLL_MS)
+        if checked < len(indexes):
+            log.warning(
+                "Question %s: ticked %d of the %d choices in %r.",
+                question_id, checked, len(indexes), answer,
+            )
+        return checked > 0
 
     async def advance(self, page: Any) -> bool:
         from playwright.async_api import Error as PlaywrightError
@@ -804,7 +877,11 @@ class PorslineSubmitter(FormSubmitter):
             # grouped page never can — answering item 1 of 30 must not move the
             # form — so waiting out the full change timeout there just adds
             # eight idle seconds per group to every submission.
-            if "," not in (filled_signature or ""):
+            # Ticking a checkbox never moves the page either.
+            multi_only = bool(state["questions"]) and all(
+                q.get("multi") for q in state["questions"]
+            )
+            if "," not in (filled_signature or "") and not multi_only:
                 if await _wait_for_change(page, state["signature"]) is not None:
                     return True
                 log.debug("Answered %s but it did not auto-advance; using «بعدی».",

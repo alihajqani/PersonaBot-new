@@ -10,6 +10,11 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
 
 ### Added
 
+- **Porsline classic: multiple-choice questions.** Checkbox choices
+  (`role="checkbox"`) are extracted as `CHECKBOX` questions instead of being
+  dropped as statement pages; phase 4 ticks every choice of an answer joined
+  with `" | "` (normally a `static_answers` value) and then clicks «بعدی».
+  Design: `docs/specs/2026-11-29-porsline-checkbox-design.md`.
 - **`AI_PROVIDER=fumllm`**: Ferdowsi University's Gemma gateway
   (`/llm/query_unified`, `X-API-Key`). Request starts are spaced
   `FUMLLM_MIN_INTERVAL_SECONDS` (default 6) apart across all tasks, the

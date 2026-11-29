@@ -46,6 +46,12 @@ Format: **symptom** → cause → what the code does now (where).
 - **Five questions with the same 11 options** → Porsline's grouped renderer →
   extraction refuses when every question reports all of the page's radios; use
   `porsline_v2`.
+- **A required question missing from the schema, logged as «Skipping
+  statement page»** → it is multiple-choice: its choices are
+  `role="checkbox"`, not `role="radio"` → one `CHOICE` selector in
+  `_HELPERS`; the probe reports `multi`, the extractor types it `CHECKBOX`,
+  the submitter ticks every part of an `"A | B"` answer that is not ticked
+  yet and pages on with «بعدی» (ticking never auto-advances).
 - **Both phases stop a fifth of the way** → one question per page → set
   `form.max_pages` above the question count.
 - **«no question ever rendered» on many sessions at once** → the SPA was still

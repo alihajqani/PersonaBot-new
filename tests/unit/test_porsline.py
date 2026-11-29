@@ -827,3 +827,136 @@ class TestSubmitConfirmation:
         page.fire("response", _Event("POST", SUBMIT_URL, status=201))
 
         assert await sub.detect_success(page) is True
+
+
+# ------------------------------------------------- multiple-choice (checkbox)
+#
+# survey.porsline.ir/s/GOBVYJeX, question 53895960: «allow_multiple_select»,
+# at most two choices, required. Its choices are `role="checkbox"`, not
+# `role="radio"`, so the probe saw a label with nothing to answer and phase 1
+# skipped the question as a statement page. Markup copied from the live form;
+# the script toggles `aria-checked` the way the SPA does.
+
+_DIAGNOSES = [
+    "اختلال افسردگی اساسی",
+    "اختلالات اضطرابی (مانند اضطراب فراگیر، وسواس، پانیک و ...)",
+    "اختلال دوقطبی",
+    "هیچکدام از موارد فوق",
+]
+
+CHECKBOX_PAGE_HTML = (
+    '<div class="classicQuestionsList_classic_question_wrapper___nG7V">'
+    '<div class="style_multiple_choice_question_wrapper__hjMgw undefined">'
+    + _intro("53895960", "* ۹ ", "آیا تاکنون تشخیص یکی از موارد زیر برای شما مطرح شده است؟")
+    + '<div class="style_multiple_choice_question_choices_wrapper__dfJfO" role="group"'
+    ' aria-required="true">'
+    + "".join(
+        f'<div tabindex="0" data-index="{i}" class="style_multi_choice_item__wlJBb"'
+        f' role="checkbox" aria-checked="false">'
+        '<div class="style_question_number_and_label_wrapper__QQ9Xg">'
+        f'<p class="style_question_number__7_ExR">{i + 1}</p>'
+        f'<div class="style_choice_label__1pqS2">{text}</div></div></div>'
+        for i, text in enumerate(_DIAGNOSES)
+    )
+    + "</div></div>"
+    '<button aria-label="بعدی"></button></div>'
+    "<script>"
+    "document.querySelectorAll('[role=checkbox]').forEach((box) =>"
+    "  box.addEventListener('click', () => box.setAttribute('aria-checked',"
+    "    box.getAttribute('aria-checked') === 'true' ? 'false' : 'true')));"
+    "</script>"
+)
+
+_CHECKED = "() => [...document.querySelectorAll('[role=checkbox]')]" \
+           ".filter((b) => b.getAttribute('aria-checked') === 'true')" \
+           ".map((b) => b.innerText.trim().replace(/^\\d+\\s*/, ''))"
+
+
+class TestCheckbox:
+    @pytest.mark.asyncio
+    async def test_probe_reports_the_choices_and_that_they_are_multiple(self, dom):
+        (question,) = (await (await dom(CHECKBOX_PAGE_HTML)).evaluate(_PROBE))["questions"]
+
+        assert question["options"] == _DIAGNOSES
+        assert question["multi"] is True
+
+    @pytest.mark.asyncio
+    async def test_extraction_types_it_checkbox_instead_of_skipping_it(self, dom, extractor):
+        (question,) = await extractor.parse_page(await dom(CHECKBOX_PAGE_HTML))
+
+        assert question.question_id == "53895960"
+        assert question.type is QuestionType.CHECKBOX
+        assert question.option_values == tuple(_DIAGNOSES)
+
+    @pytest.mark.asyncio
+    async def test_a_radio_question_is_not_multi(self, dom):
+        (question,) = (await (await dom(SINGLE_QUESTION_PAGE_HTML)).evaluate(_PROBE))["questions"]
+
+        assert question["multi"] is False
+
+    @pytest.mark.asyncio
+    async def test_one_answer_checks_one_box(self, dom):
+        page = await dom(CHECKBOX_PAGE_HTML)
+        submitter = PorslineSubmitter(SimpleNamespace(settings=None), None)
+
+        filled = await submitter.fill_page(page, {"53895960": "هیچکدام از موارد فوق"})
+
+        assert filled == 1
+        assert await page.evaluate(_CHECKED) == ["هیچکدام از موارد فوق"]
+
+    @pytest.mark.asyncio
+    async def test_a_joined_answer_checks_every_part(self, dom):
+        page = await dom(CHECKBOX_PAGE_HTML)
+        submitter = PorslineSubmitter(SimpleNamespace(settings=None), None)
+
+        answer = f"{_DIAGNOSES[0]} | {_DIAGNOSES[1]}"
+        filled = await submitter.fill_page(page, {"53895960": answer})
+
+        assert filled == 1
+        assert await page.evaluate(_CHECKED) == _DIAGNOSES[:2]
+
+    @pytest.mark.asyncio
+    async def test_a_box_already_checked_is_not_cleared(self, dom):
+        """A second click on a checkbox unticks it; a retried fill must not."""
+        page = await dom(CHECKBOX_PAGE_HTML)
+        submitter = PorslineSubmitter(SimpleNamespace(settings=None), None)
+
+        await submitter.fill_page(page, {"53895960": _DIAGNOSES[0]})
+        await submitter.fill_page(page, {"53895960": _DIAGNOSES[0]})
+
+        assert await page.evaluate(_CHECKED) == [_DIAGNOSES[0]]
+
+    @pytest.mark.asyncio
+    async def test_an_unknown_answer_checks_nothing(self, dom):
+        page = await dom(CHECKBOX_PAGE_HTML)
+        submitter = PorslineSubmitter(SimpleNamespace(settings=None), None)
+
+        assert await submitter.fill_page(page, {"53895960": "آلاسکا"}) == 0
+        assert await page.evaluate(_CHECKED) == []
+
+    @pytest.mark.asyncio
+    async def test_advance_does_not_wait_for_an_auto_advance_that_never_comes(
+        self, monkeypatch
+    ):
+        """Ticking a box leaves the page where it is; waiting 8 s first is waste."""
+        state = _state(signature="53895960", questions=[{
+            "id": "53895960", "title": "…", "options": _DIAGNOSES, "multi": True,
+            "answered": True, "inputs": [], "hasTable": False,
+        }])
+        waited: list[str] = []
+
+        async def fake_wait(_page, signature):
+            waited.append(signature)
+            return None
+
+        async def fake_navigate(_page, _state):
+            return {"signature": "next"}
+
+        monkeypatch.setattr(porsline, "_wait_for_change", fake_wait)
+        monkeypatch.setattr(porsline, "_navigate", fake_navigate)
+        page = FakePage(state)
+        submitter = PorslineSubmitter(SimpleNamespace(settings=None), None)
+        submitter._last_fill[page] = ("53895960", 1)
+
+        assert await submitter.advance(page) is True
+        assert waited == []
