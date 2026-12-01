@@ -40,12 +40,13 @@ form:
   provider: porsa
   url: https://porsa.irandoc.ac.ir/s/zY1NTU
   max_pages: 40
-  # 2026-11-23: at most 3 sessions at once (CONCURRENT_SUBMISSIONS=3), a new one
-  # opens 3-5 min after the previous, each takes 12-18 min like a person
-  # filling 132 questions. Submitted over Tor from the user's own machine.
+  # 2026-11-23: at most 3 sessions at once (CONCURRENT_SUBMISSIONS=3), each
+  # session opens 3-5 min after the previous and takes 12-18 min.
+  # 2026-12-01: sped up on the user's request to 10-14 min and 2.5-4 min gaps.
+  # Submitted over Tor from the user's own machine.
   pacing:
-    duration_minutes: [12, 18]
-    start_gap_seconds: [180, 300]
+    duration_minutes: [10, 14]
+    start_gap_seconds: [150, 240]
 
 prompt:
   role: "یک پرستار شاغل در یکی از بیمارستان‌های شهر قم"
