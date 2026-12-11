@@ -58,6 +58,11 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
 
 ### Fixed
 
+- **`porsline_v2`: multiple-choice questions were sent blank.** A type-3
+  question with `allow_multiple_select` is now extracted as `CHECKBOX`, the
+  page reader sees `role="checkbox"` choices, and phase 4 ticks every part of
+  an `"A | B"` answer that is not ticked yet. Porsline accepted the form with
+  the required item empty, so nothing in the run reported it.
 - **`porsline_v2`: matrix rows lost their question.** Each flattened row now
   reads «stem — row» instead of the bare row title, so rows like «فراوانی» /
   «شدت ناراحتی» repeated under 18 situations stay distinguishable to the

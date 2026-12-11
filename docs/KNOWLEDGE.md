@@ -73,6 +73,12 @@ Format: **symptom** → cause → what the code does now (where).
 - **36 questions all reading «فراوانی» or «شدت ناراحتی»** → a row title is
   only a facet of the matrix stem (18 situations × frequency/distress) → the
   flattened row text is «stem — row».
+- **«submitted (72 field(s) filled)» where 73 were expected, no warning** → a
+  required «multiple choice» item (`allow_multiple_select`) renders
+  `role="checkbox"`, the reader only looked for radios and called it `other`,
+  and Porsline accepted the send with the required item blank → CHECKBOX in
+  extraction, `multi` in the tagger, `_fill_checkbox`. Compare the filled
+  count with the number of non-blank answers after a first live send.
 - **Classic extraction dies on an optional mobile field** («Locator.click
   timeout» on `#question-…` via `_open_combobox`) and leaves one-per-page
   matrices unanswerable → use `porsline_v2`, which reads the definition API

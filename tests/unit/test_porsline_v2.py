@@ -131,6 +131,19 @@ def test_a_choice_question_keeps_its_options():
     assert schema[0].option_values == ("دولتی", "مردم نهاد")
 
 
+def test_a_multiple_select_question_is_a_checkbox():
+    # mI2fENmh: a required «multiple choice» item was read as RADIO, the
+    # submitter saw no radios on its page and sent the form without it.
+    schema = questions_from_definition(
+        definition({
+            "id": 7, "type": 3, "title": "دوره‌ها", "allow_multiple_select": True,
+            "choices": [{"name": "کارگاه"}, {"name": "واحد دانشگاهی"}, {"name": "خیر"}],
+        })
+    )
+    assert schema[0].type is QuestionType.CHECKBOX
+    assert schema[0].option_values == ("کارگاه", "واحد دانشگاهی", "خیر")
+
+
 def test_a_choice_question_with_no_options_is_an_error_not_a_blank():
     with pytest.raises(ExtractionError, match="no options"):
         questions_from_definition(
@@ -206,3 +219,39 @@ async def test_a_relabelled_start_button_is_found_and_clicked(dom):
     )
 
     assert await porsline_v2._click_start(page)
+
+
+_CHECKBOX_PAGE = """
+<div><label for="question-7">دوره‌ها</label>
+  <div role="checkbox" aria-checked="false"><span class="choice_label_x">کارگاه</span></div>
+  <div role="checkbox" aria-checked="false"><span class="choice_label_x">واحد دانشگاهی</span></div>
+  <div role="checkbox" aria-checked="true"><span class="choice_label_x">خیر</span></div>
+</div>
+<script>
+  document.querySelectorAll('[role=checkbox]').forEach((box) => box.addEventListener('click',
+    () => box.setAttribute('aria-checked', box.getAttribute('aria-checked') === 'true' ? 'false' : 'true')));
+</script>
+"""
+
+
+@pytest.mark.asyncio
+async def test_checkbox_choices_are_read_as_a_multi_choice(dom):
+    page = await dom(_CHECKBOX_PAGE)
+    state = await porsline_v2._read_state(page)
+    (entry,) = state["questions"]
+    assert entry["kind"] == "choice" and entry["multi"] is True
+    assert entry["options"] == ["کارگاه", "واحد دانشگاهی", "خیر"]
+
+
+@pytest.mark.asyncio
+async def test_a_checkbox_answer_ticks_each_named_choice_once(dom):
+    page = await dom(_CHECKBOX_PAGE)
+    submitter = object.__new__(PorslineV2Submitter)
+    submitter.name = "t"
+    # «خیر» is already ticked: clicking it again would clear it.
+    filled = await submitter.fill_page(page, {"7": "کارگاه | خیر"})
+    assert filled == 1
+    checked = await page.eval_on_selector_all(
+        "[role=checkbox]", "(els) => els.map((e) => e.getAttribute('aria-checked'))"
+    )
+    assert checked == ["true", "false", "true"]

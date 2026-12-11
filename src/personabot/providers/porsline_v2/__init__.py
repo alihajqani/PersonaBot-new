@@ -111,6 +111,9 @@ _SUCCESS_SELECTORS = (
 
 _TAG = "data-pb"
 
+# Between the choices of one checkbox answer, as in the other providers.
+_MULTI_SEPARATOR = "|"
+
 # The body the page itself POSTs to open a responder session. Everything here is
 # either inert or a value the browser would report anyway; `is_preview: false`
 # is what makes the endpoint return the live questionnaire rather than a draft.
@@ -182,8 +185,9 @@ _TAGGER = """
       return { id, kind: 'matrix', cols, rows };
     }
 
-    const radios = [...box.querySelectorAll('[role="radio"]')].filter(vis);
+    const radios = [...box.querySelectorAll('[role="radio"], [role="checkbox"]')].filter(vis);
     if (radios.length) {
+      const multi = radios.some((x) => x.getAttribute('role') === 'checkbox');
       const options = radios.map((radio, i) => {
         radio.setAttribute('data-pb-q', id);
         radio.setAttribute('data-pb-i', String(i));
@@ -193,7 +197,8 @@ _TAGGER = """
         return clean(own ? own.innerText : radio.innerText).replace(/^[0-9\\u06F0-\\u06F9]+\\s*/, '');
       });
       return {
-        id, kind: 'choice', options,
+        id, kind: 'choice', options, multi,
+        checked: radios.map((x) => x.getAttribute('aria-checked') === 'true'),
         answered: radios.some((x) => x.getAttribute('aria-checked') === 'true'),
       };
     }
@@ -317,7 +322,12 @@ def questions_from_definition(payload: dict[str, Any]) -> list[Question]:
                 raise ExtractionError(
                     f"Choice question {question_id} ({title[:40]!r}) has no options."
                 )
-            questions.append(Question(question_id, title, QuestionType.RADIO, options))
+            # «Multiple choice» renders role="checkbox" choices; read as RADIO
+            # the submitter finds nothing to click and the form is sent without it.
+            kind_of = (
+                QuestionType.CHECKBOX if entry.get("allow_multiple_select") else QuestionType.RADIO
+            )
+            questions.append(Question(question_id, title, kind_of, options))
 
         elif kind == _T_UPLOAD:
             # An audio recorder. Answered as prose and exported to a file; the
@@ -572,9 +582,11 @@ class PorslineV2Submitter(FormSubmitter):
         self, page: Any, entry: dict[str, Any], answers: dict[str, str]
     ) -> int:
         question_id = entry["id"]
+        answer = answers.get(question_id)
+        if entry.get("multi"):
+            return await self._fill_checkbox(page, entry, answer)
         if entry.get("answered"):
             return 0
-        answer = answers.get(question_id)
         if answer is None:
             log.debug("%s: no answer for choice question %s.", self.name, question_id)
             return 0
@@ -594,6 +606,43 @@ class PorslineV2Submitter(FormSubmitter):
 
         radio = page.locator(f'[{_TAG}-q="{question_id}"][{_TAG}-i="{index}"]').first
         return 1 if await self._click(radio, question_id) else 0
+
+    async def _fill_checkbox(
+        self, page: Any, entry: dict[str, Any], answer: str | None
+    ) -> int:
+        """Tick every choice an ``"A | B"`` answer names. 1 if any was ticked.
+
+        A box that is already ticked is left alone: a second click clears it.
+        Ticking never turns the page, so «بعدی» still has to be clicked.
+        """
+        question_id = entry["id"]
+        if answer is None:
+            log.warning("%s: no answer for checkbox question %s.", self.name, question_id)
+            return 0
+        options = [normalize_for_match(option) for option in entry["options"]]
+        checked = list(entry.get("checked") or [False] * len(options))
+
+        ticked = 0
+        for part in str(answer).split(_MULTI_SEPARATOR):
+            target = normalize_for_match(part)
+            if not target:
+                continue
+            index = next((i for i, option in enumerate(options) if option == target), None)
+            if index is None:
+                index = self._fuzzy_index(target, options)
+            if index is None:
+                log.warning(
+                    "%s: answer part %r for %s matches none of %s.",
+                    self.name, part.strip(), question_id, entry["options"],
+                )
+                continue
+            if checked[index]:
+                continue
+            box = page.locator(f'[{_TAG}-q="{question_id}"][{_TAG}-i="{index}"]').first
+            if await self._click(box, question_id):
+                checked[index] = True
+                ticked += 1
+        return 1 if ticked else 0
 
     @staticmethod
     def _fuzzy_index(target: str, options: list[str]) -> int | None:
