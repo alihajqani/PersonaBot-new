@@ -81,9 +81,22 @@ def test_each_matrix_row_becomes_its_own_question():
         definition(matrix(100, "شدت رابطه", ["الف", "ب", "ج"], ["0", "1", "2", "3"]))
     )
     assert [q.question_id for q in schema] == ["100#00", "100#01", "100#02"]
-    assert [q.question_text for q in schema] == ["الف", "ب", "ج"]
     assert all(q.type is QuestionType.RADIO for q in schema)
     assert schema[0].option_values == ("0", "1", "2", "3")
+
+
+def test_a_matrix_row_carries_the_matrix_stem():
+    # Rows like «فراوانی» / «شدت ناراحتی» mean nothing alone: 18 situations
+    # each asked both, and the model saw 36 bare row labels (mI2fENmh).
+    schema = questions_from_definition(
+        definition(matrix(100, "<p>شدت رابطه</p>", ["الف", "ب"], ["0", "1"]))
+    )
+    assert [q.question_text for q in schema] == ["شدت رابطه — الف", "شدت رابطه — ب"]
+
+
+def test_a_matrix_without_a_stem_keeps_the_bare_row_title():
+    schema = questions_from_definition(definition(matrix(100, "", ["الف"], ["0", "1"])))
+    assert [q.question_text for q in schema] == ["الف"]
 
 
 def test_welcome_and_group_pages_are_left_out():

@@ -58,6 +58,10 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
 
 ### Fixed
 
+- **`porsline_v2`: matrix rows lost their question.** Each flattened row now
+  reads «stem — row» instead of the bare row title, so rows like «فراوانی» /
+  «شدت ناراحتی» repeated under 18 situations stay distinguishable to the
+  model. Schemas extracted before this keep their old row texts.
 - **Persona replies in JSON-object mode.** A reply holding its personas under
   any single key, or a lone persona object (a batch of one), is no longer
   dropped as «no prose»; seen with DeepSeek through TokenRouter (`vllm`

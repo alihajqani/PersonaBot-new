@@ -329,6 +329,10 @@ def questions_from_definition(payload: dict[str, Any]) -> list[Question]:
             if not rows:
                 raise ExtractionError(f"Matrix {question_id} ({title[:40]!r}) has no rows.")
             for index, row in enumerate(rows):
+                # The stem travels with every row: a row title is often just a
+                # facet («فراوانی», «شدت ناراحتی») that means nothing alone.
+                row_title = strip_html(row.get("title"))
+                row_text = f"{title} — {row_title}" if title else row_title
                 options = tuple(
                     Option(text=str(choice.get("name", "")), value=str(choice.get("name", "")))
                     for choice in row.get("choices") or []
@@ -340,7 +344,7 @@ def questions_from_definition(payload: dict[str, Any]) -> list[Question]:
                 questions.append(
                     Question(
                         question_id=matrix_row_id(question_id, index),
-                        question_text=strip_html(row.get("title")),
+                        question_text=row_text,
                         type=QuestionType.RADIO,
                         options=options,
                     )

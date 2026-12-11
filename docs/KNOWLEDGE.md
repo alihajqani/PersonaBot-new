@@ -70,6 +70,13 @@ Format: **symptom** → cause → what the code does now (where).
 
 - Matrices repeat the matrix id on every cell → rows flattened to
   `<matrix id>#<row>`; cells addressed by position via `data-pb-*` tags.
+- **36 questions all reading «فراوانی» or «شدت ناراحتی»** → a row title is
+  only a facet of the matrix stem (18 situations × frequency/distress) → the
+  flattened row text is «stem — row».
+- **Classic extraction dies on an optional mobile field** («Locator.click
+  timeout» on `#question-…` via `_open_combobox`) and leaves one-per-page
+  matrices unanswerable → use `porsline_v2`, which reads the definition API
+  and fills one-per-page layouts too.
 - The group's «ادامه» carries `shared_submit__` → only `shared_send_button__`
   ends the form; «ادامه» validates and relabels itself, «بعدی» turns the page.
 - Matrix radios have no hit box → `dispatch_event("click")`, then verify the
