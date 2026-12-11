@@ -1,131 +1,127 @@
 # =============================================================================
-# Client: Sahar Gashtil — «بررسی سلامت روان بزرگسالان پس از جنگ»
-# («طرح ملی ارزیابی سلامت روان بزرگسالان ایرانی پس از جنگ — ساکنین استان تهران»)
-# Live form: https://survey.porsline.ir/s/0iG4VEZy (Porsline classic, one
-# question per page, 86 pages incl. statement pages)
-# Population: adults 18-70 living in Tehran province.
-# Target: 530 valid submissions, each lasting 10-13 minutes, 4 in flight,
-# opened 1-3 minutes apart (form.pacing).
+# Client: Mohsen Nikta (mohsen_nikta) — «اخلاق حرفه‌ای در بالین»
+# (Porsline name «اخلاق حرفه‌ای در پرستاری», survey id 2967458)
+# Live form: https://survey.porsline.ir/s/mI2fENmh (Porsline, one question per
+# page; section 3 is 18 two-row matrices, so the porsline_v2 provider — the
+# classic one cannot read one-per-page matrices and died on the mobile field).
 #
-# Instrument, as read off the extracted schema (79 questions):
-#   15 demographics, all free-text (name and mobile optional)  -> static_answers
-#    6 K6 psychological distress (past month)
-#    2 GAD-2 + 2 PHQ-2 (past two weeks)
-#    6 Insomnia Severity Index (3 severity, satisfaction, interference, noticed)
-#   28 Brief COPE, 14 subscales x 2, in the standard item order
-#   20 PCL-5, against the war as the stressful experience
-# Seven of the eight scales list «هرگز/هیچ وقت/اصلا» LAST; each scale's
-# `order:` gives the low-to-high sequence for scoring. Option strings are
-# copied verbatim from form_schema.json.
+# Population (user, 2026-12-11): nurses, bachelor's or master's degree, men and
+# women both. No city, hospital or age criterion given.
+# Target: 20 complete respondents. Nothing is submitted without the user's go.
+#
+# Instrument, as read off the extracted schema (74 questions):
+#    8 demographics -> static_answers
+#      gender, age (number), marital, degree, experience band, employment type,
+#      weekly hours (number), clinical-ethics training
+#   14 ethical leadership of unit/organisation managers, 5-pt agreement
+#      (item 11 «تصمیم‌گیرنده فقط مدیران» is reverse-keyed)
+#   36 moral distress: 18 clinical situations x {فراوانی, شدت ناراحتی}, 0-4
+#      (MDS-R style; «not experienced» = frequency هرگز + hypothetical distress)
+#   15 professional moral courage (Sekerka style), 5-pt frequency
+#      (item 8 «مردد هستم» is reverse-keyed)
+#    1 mobile number for a prize draw — OPTIONAL, always left blank
+#
+# Model: literature-based (no hypotheses from the researcher yet).
 # =============================================================================
 version: 2
 id: nurse_professional_ethics_fa
 locale: fa
-title: "بررسی سلامت روان بزرگسالان پس از جنگ"
+title: "اخلاق حرفه‌ای در بالین: رهبری اخلاقی، پریشانی اخلاقی و شجاعت اخلاقی پرستاران"
 
 form:
   provider: porsline_v2
   url: https://survey.porsline.ir/s/mI2fENmh
-  # One question per page: above the question count (79 + statement pages).
-  max_pages: 400
-  pacing:
-    duration_minutes: [10, 13]
-    start_gap_seconds: [60, 180]   # 2026-10-21: client asked for 1-3 minutes
+  max_pages: 200
 
 prompt:
-  # 2026-10-21: "از نزدیک" dropped and the context rewritten. Both pilots
-  # (Haiku, Gemma) put an average-trait respondent on the clinical cut-offs.
-  role: "یک بزرگسالِ ساکن استان تهران که روزهای جنگ اخیر را در تهران یا اطرافش گذرانده است"
+  role: "یک پرستار بالینی شاغل در یکی از بیمارستان‌های ایران"
   study_context: >-
-    پاسخ‌دهندگان این مطالعه بزرگسالان ۱۸ تا ۷۰ ساله‌ی ساکن استان تهران هستند و
-    پرسش‌نامه پس از جنگ اخیر سلامت روانشان را می‌سنجد: پریشانی روانی در یک ماه گذشته،
-    اضطراب و افسردگی در دو هفته‌ی گذشته، بی‌خوابی، شیوه‌های کنار آمدن با مشکلات، و
-    نشانه‌های استرس پس از سانحه در ارتباط با تجربه‌ی جنگ. بیشتر مردم به روال عادی
-    زندگی برگشته‌اند و فقط گاهی نگرانی یا یادی از آن روزها سراغشان می‌آید. گروه
-    کوچک‌تری هنوز کم‌خوابی، اضطراب یا خاطره‌های مزاحم دارند و فقط تعداد کمی به‌شدت
-    درگیرند. این‌ها را به شکل تجربه‌ی زیسته‌ی روزمره‌ی یک ساکن استان تهران بنویس.
+    پاسخ‌دهندگان این مطالعه پرستاران بالینی بیمارستان‌های ایران با مدرک کارشناسی یا
+    کارشناسی ارشد پرستاری هستند؛ زن و مرد، از پرستار طرحیِ تازه‌کار تا پرستار رسمیِ
+    باسابقه. پرسش‌نامه سه چیز را می‌پرسد: مدیران و سرپرستاران بخش و بیمارستانشان چقدر
+    اخلاق‌مدار، منصف و محترمانه رفتار می‌کنند؛ چقدر در کار با موقعیت‌هایی روبه‌رو
+    شده‌اند که می‌دانستند کار درست چیست ولی فشار مدیر، پزشک، بیمه، همراه بیمار،
+    کمبود نیرو یا کندی سیستم نگذاشته آن را انجام دهند، و این چقدر ناراحتشان کرده؛
+    و خودشان در عمل چقدر پای کار درست می‌ایستند. کمبود نیرو، اضافه‌کار اجباری،
+    دریافتی کم و دیر، و فاصله‌ی بین آنچه در دانشکده یاد گرفته‌اند و آنچه در بخش
+    می‌گذرد بخشی از زندگی روزمره‌ی بیشترشان است. این‌ها را به شکل تجربه‌ی زیسته‌ی
+    روزمره‌ی یک پرستار بنویس.
   persona_sections:
-    daily_life: "زندگی روزمره: خانه و خانواده، کار یا تحصیل، محله و شهر، و دغدغه‌های معمول زندگی."
-    war_experience: "روزهای جنگ را کجا و چطور گذراند: صدای انفجارها، ماندن در تهران یا رفتن از آن، نگرانی برای خانواده، و اینکه حالا آن روزها را چطور به یاد می‌آورد."
-    mood_and_sleep: "حال‌وهوای این روزهایش: خلق، نگرانی، انرژی، و خوابش."
-    coping: "وقتی مشکلی پیش می‌آید معمولاً چه می‌کند: با چه کسی حرف می‌زند، به چه چیزی پناه می‌برد، و چه چیزی آرامش می‌کند یا نمی‌کند."
+    work_life: "کار پرستاری‌اش: بخش، نوع بیمارستان (دولتی، دانشگاهی، خصوصی، تأمین اجتماعی)، شیفت‌ها و اضافه‌کار، نوع استخدام و سابقه، و اینکه این روزها کار چقدر از او می‌گیرد."
+    managers: "مدیران و سرپرستار بخش و مترون: چطور با پرسنل رفتار می‌کنند، تقسیم کار منصفانه است یا نه، چقدر به حرف و مشکل پرستار گوش می‌دهند، و اینکه تصمیم‌ها چطور گرفته می‌شود."
+    ethical_situations: "موقعیت‌های اخلاقیِ سختی که در کار دیده یا درگیرش بوده (فشار برای کم کردن هزینه، بی‌توجهی به بیمار، اشتباه همکار، دستور مافوق، کندی سیستم) و اینکه چقدر و چند وقت یک‌بار پیش آمده و چه حسی در او گذاشته."
+    moral_stance: "وقتی می‌داند کار درست چیست ولی انجامش برایش هزینه دارد چه می‌کند: پای حرفش می‌ایستد، مصلحت می‌کند یا کوتاه می‌آید؛ و اصول و ارزش‌های حرفه‌ای‌اش برایش چه جایگاهی دارد."
   persona_rules:
-    - "شدت نشانه‌ها را دقیقاً هم‌اندازه‌ی سطح‌های داده‌شده بنویس؛ کسی را که سطحش پایین است آسیب‌دیده، و کسی را که سطحش بالاست آرام نشان نده."
-    - "سطح «متوسط» در نشانه‌ها یعنی آدمی معمولی مثل بیشتر مردم: زندگی‌اش روال عادی دارد و نگرانی، کم‌خوابی یا یادِ آن روزها فقط گاه‌به‌گاه و گذرا سراغش می‌آید. نشانه‌های پررنگ و آزارنده را فقط برای سطح «بالا» و «خیلی بالا» بنویس."
-    - "اگر به خاطر جنگ جابه‌جا شده، بنویس کجا رفت و کی برگشت؛ اگر نه، از ماندنش در تهران در آن روزها بنویس."
-    - "اگر سابقه‌ی حضور مستقیم در جنگ دارد، روشن کن چه تجربه‌ای بوده: نزدیکی به محل اصابت، امدادرسانی یا کار در بیمارستان، یا برای مسن‌ترها حضور در جبهه‌های جنگ تحمیلی."
-    - "بیماری جسمی، سابقه‌ی مراجعه به روانشناس و تشخیص روانپزشکی را همان‌طور که در مشخصات آمده بیاور و چیزی اضافه نکن."
-    - "اگر copes_with_alcohol_or_drugs «خیر» است، از مصرف مشروب یا مواد برای کنار آمدن چیزی ننویس."
+    - "جنسیت، سن، تأهل، مدرک، سابقه‌ی کار، نوع استخدام، ساعت کار هفتگی و آموزش اخلاق بالینی را دقیقاً همان‌طور که در مشخصات آمده بیاور."
+    - "نام واقعی هیچ بیمارستان، شهر یا شخصی را نیاور؛ فقط نوع بیمارستان و بخش را بگو."
+    - "شدت هر ویژگی را دقیقاً هم‌اندازه‌ی سطح داده‌شده بنویس؛ سطح‌ها نسبت به پرستاران دیگر ایران است."
+    - "پریشانی اخلاقی دو جنبه دارد و آن‌ها را جدا بنویس: چند وقت یک‌بار چنین موقعیت‌هایی پیش می‌آید (فراوانی)، و وقتی پیش می‌آید چقدر آزارش می‌دهد (شدت). کسی ممکن است کم با آن روبه‌رو شود ولی هر بار خیلی ناراحت شود، یا برعکس."
+    - "شجاعت اخلاقی را واقع‌بینانه بنویس: بیشتر پرستارها خودشان را آدم درستکاری می‌دانند، ولی فرقشان در این است که وقتی کار درست برایشان هزینه دارد (توبیخ، دلخوری مافوق، از دست دادن شیفت یا قرارداد) چقدر پایش می‌ایستند."
   answer_rules:
-    - "در چند بخش، گزینه‌ی «هرگز»، «هیچ وقت»، «اصلا» یا «هرگز تداخل نمی کند» / «اصلا قابل توجه نیست» آخرِ فهرست آمده؛ آن کمترین گزینه است، حتی کمتر از «به ندرت» یا «کمی». اگر آن حالت را اصلاً نداشته‌ای همان را انتخاب کن."
-    - "در پرسش رضایت از الگوی خواب، «بسیار راضی» بیشترین رضایت است، هرچند آخر فهرست آمده."
-    - "پرسش‌های «وقتی با مشکلی مواجه می‌شوم …» درباره‌ی کاری است که خودت واقعاً معمولاً می‌کنی، نه کاری که درست یا پسندیده است."
-    - "مصرف مشروب یا مواد برای کنار آمدن: اگر copes_with_alcohol_or_drugs «خیر» است «هیچ گاه انجام نمیدهم» را انتخاب کن."
-    - "بخش آخر درباره‌ی تجربه‌ی استرس‌زای جنگ است؛ شدت هر نشانه را در یک ماه گذشته بسنج."
-    # 2026-10-21: calibration and item spread. Pilots of 50 put PCL-5 >= 33 at
-    # 50% and gave alphas of 0.93-0.98.
     - >-
-      سطح‌هایی که برایت نوشته شده نسبت به مردم عادی تهران است، نه نسبت به وسط فهرست
-      گزینه‌ها. در بخش‌های نشانه (پریشانی، اضطراب، افسردگی، خواب و استرس پس از سانحه)
-      این راهنما را به کار ببر؛ در این بخش‌ها بر قاعده‌ی ۷ مقدم است.
-      «خیلی پایین» و «پایین»: تقریباً همه‌ی گویه‌ها «هرگز»، «هیچ وقت» یا «اصلا»، و شاید
-      یکی دو تا «به ندرت»، «کمی» یا «چند روز».
-      «کمی پایین» و «متوسط»: بیشتر گویه‌ها «به ندرت»، «کمی» یا «چند روز»، و چند نشانه «هرگز».
-      «کمی بالا»: چند نشانه «گاهی اوقات»، «متوسط»، «نسبتا» یا «بیش از نیمی از روزها».
-      «بالا» و «خیلی بالا»: نشانه‌های مکرر «اکثر اوقات»، «همیشه»، «زیاد»، «شدید» یا
-      «تقریبا هر روز».
+      سطح‌هایی که برایت نوشته شده نسبت به پرستاران دیگر ایران است، نه نسبت به وسط
+      فهرست گزینه‌ها. برای هر بخش راهنمای همان بخش را به کار ببر.
     - >-
-      نشانه‌ها و شیوه‌های کنار آمدن در آدم واقعی یکدست نیستند. هر گویه را جداگانه بسنج و
-      همه‌ی گویه‌های یک بخش را با یک گزینه جواب نده. بعضی نشانه‌ها رایج‌ترند (عصبی بودن،
-      بی‌قراری، مشکل خواب و تمرکز، گوش‌به‌زنگی) و بعضی کم‌یاب‌تر (احساس بی‌ارزشی، فراموش
-      کردن بخش‌هایی از آن اتفاق، کارهای پرخطر). معمولاً در هر بخش دو یا سه گزینه‌ی مختلف
-      انتخاب می‌کنی.
+      رهبری اخلاقی مدیران («کاملا مخالفم» تا «کاملا موافقم»): درباره‌ی مدیران و
+      سرپرستار بخش و بیمارستانِ خودت است.
+      «خیلی پایین» و «پایین»: بیشتر «مخالفم» و گاهی «کاملا مخالفم» یا «نظری ندارم».
+      «کمی پایین»: بیشتر «مخالفم» و «نظری ندارم»، و گاهی «موافقم».
+      «متوسط»: بیشتر «نظری ندارم» و «موافقم»، و گاهی «مخالفم».
+      «کمی بالا»: بیشتر «موافقم»، و گاهی «نظری ندارم».
+      «بالا» و «خیلی بالا»: بیشتر «موافقم» و گاهی «کاملا موافقم».
+      گویه‌ی [معکوس] («تصمیم‌گیرنده فقط مدیران») برعکس است: هرچه رهبری اخلاقی را
+      پایین‌تر می‌بینی، بیشتر با آن موافقی.
+    - >-
+      موقعیت‌های بالینی (بخش سوم): هر موقعیت دو پرسش دارد. «فراوانی» یعنی چند وقت
+      یک‌بار آن را تجربه کرده‌ای و با سطح «فراوانی پریشانی اخلاقی» جواب بده؛ «شدت
+      ناراحتی» یعنی آن تجربه چقدر ناراحتت کرده و با سطح «شدت پریشانی اخلاقی» جواب
+      بده. اگر موقعیتی را تجربه نکرده‌ای فراوانی «هرگز/هیچ» است، ولی شدت ناراحتی را
+      فرضی جواب بده (اگر پیش می‌آمد چقدر ناراحتت می‌کرد)، پس شدت آن «هرگز/هیچ» نیست
+      مگر واقعاً برایت مهم نباشد.
+      فراوانی — «خیلی پایین» و «پایین»: بیشتر «هرگز/هیچ» و «کم». «کمی پایین» و
+      «متوسط»: بیشتر «کم»، و گاهی «هرگز/هیچ» یا «متوسط». «کمی بالا»: بیشتر «کم» و
+      «متوسط». «بالا» و «خیلی بالا»: بیشتر «متوسط» و «زیاد».
+      شدت — «خیلی پایین» و «پایین»: بیشتر «کم» و گاهی «متوسط». «کمی پایین» و
+      «متوسط»: بیشتر «متوسط»، و گاهی «کم» یا «زیاد». «کمی بالا»: بیشتر «متوسط» و
+      «زیاد». «بالا» و «خیلی بالا»: بیشتر «زیاد» و «خیلی زیاد».
+      موقعیت‌های رایج‌تر در بیمارستان‌های ایران: کندی سیستم اداری، کار گروهی ضعیف،
+      کاغذبازی، بی‌توجهی به بیمار و فشار برای کم کردن هزینه. موقعیت‌های کم‌یاب‌تر:
+      ضرر زدن به بیمار به اصرار خودش، و انجام کاری که مهارتش را نداری.
+    - >-
+      شجاعت اخلاقی («هرگز» تا «همیشه»): بیشتر پرستارها این گویه‌ها را بالا جواب
+      می‌دهند.
+      «خیلی پایین» و «پایین»: بیشتر «گاهی اوقات»، و گاهی «به ندرت» یا «اغلب اوقات».
+      «کمی پایین»: بیشتر «گاهی اوقات» و «اغلب اوقات».
+      «متوسط»: بیشتر «اغلب اوقات»، و گاهی «گاهی اوقات» یا «همیشه».
+      «کمی بالا»: بیشتر «اغلب اوقات» و «همیشه».
+      «بالا» و «خیلی بالا»: بیشتر «همیشه» و گاهی «اغلب اوقات».
+      گویه‌ی [معکوس] («در تصمیم‌گیری اخلاقی … مردد هستم») برعکس است: هرچه شجاعتت
+      پایین‌تر، بیشتر «گاهی اوقات» یا «اغلب اوقات».
+    - >-
+      آدم واقعی همه‌ی گویه‌های یک بخش را یکسان جواب نمی‌دهد. هر گویه را جداگانه
+      بسنج؛ معمولاً در هر بخش دو یا سه گزینه‌ی مختلف انتخاب می‌کنی.
 
 # -----------------------------------------------------------------------------
 population:
   seed: null
 
-  # N = general distress / negative affect, W = war-related traumatic stress,
-  # R = coping resources. ΣL² < 1 for every dimension.
+  # L = ethical climate / leadership as perceived, C = personal moral strength,
+  # S = moral sensitivity and strain. ΣL² < 1 for every dimension.
   latent_model:
-    common_factors: [N, W, R]
+    common_factors: [L, C, S]
     dimensions:
-      psychological_distress:
-        loadings: {N: 0.82, W: 0.20}
-        label: "پریشانی روانی در یک ماه گذشته: عصبی، ناامید، بی‌قرار، غمگین، بی‌انرژی و بی‌ارزش بودن"
-      anxiety:
-        loadings: {N: 0.72, W: 0.25}
-        label: "اضطراب و نگرانیِ مهارنشدنی در دو هفته‌ی گذشته"
-      depression:
-        loadings: {N: 0.76, R: -0.20}
-        label: "غم، ناامیدی و بی‌علاقگی به کارها در دو هفته‌ی گذشته"
-      insomnia:
-        loadings: {N: 0.55, W: 0.30}
-        label: "مشکل خواب: دیر به خواب رفتن، بیدار شدن در شب یا صبح زود، و اثرش بر روز"
-      ptsd_symptoms:
-        loadings: {N: 0.50, W: 0.68}
-        label: "نشانه‌های استرس پس از سانحه‌ی جنگ: خاطره‌ها و خواب‌های مزاحم، دوری از یادآورها، افکار و احساسات منفی، گوش‌به‌زنگی"
-      active_coping:
-        loadings: {R: 0.72, N: -0.10}
-        label: "مقابله‌ی فعال: برنامه‌ریزی و اقدام مستقیم برای حل مشکل"
-      support_seeking:
-        loadings: {R: 0.55, N: 0.10}
-        label: "کمک گرفتن از دیگران: درد دل، مشورت و حمایت عاطفی"
-      reframing_acceptance:
-        loadings: {R: 0.68, N: -0.20}
-        label: "پذیرش واقعیت و دیدن جنبه‌های مثبتِ مشکل"
-      religious_coping:
-        loadings: {R: 0.30}
-        label: "پناه بردن به دعا، نماز و باورهای معنوی هنگام سختی"
-      humor_coping:
-        loadings: {R: 0.30, N: -0.10}
-        label: "شوخی و طنز درباره‌ی مشکلات"
-      avoidant_coping:
-        loadings: {N: 0.50, R: -0.35}
-        label: "فرار از مشکل: سرگرم کردن خود، انکار و دست کشیدن از تلاش"
-      self_blame:
-        loadings: {N: 0.62, R: -0.15}
-        label: "سرزنش و انتقاد از خود هنگام مشکلات"
+      ethical_leadership:
+        loadings: {L: 0.85}
+        label: "رهبری اخلاقی مدیران و سرپرستاران: احترام، انصاف، توجه به کارکنان و پذیرش نظر مخالف"
+      md_frequency:
+        loadings: {L: -0.40, S: 0.60}
+        label: "فراوانی پریشانی اخلاقی: چند وقت یک‌بار با موقعیت‌هایی روبه‌رو می‌شود که نمی‌گذارند کار درست را انجام دهد"
+      md_intensity:
+        loadings: {S: 0.60, C: 0.30, L: -0.20}
+        label: "شدت پریشانی اخلاقی: این موقعیت‌ها چقدر ناراحتش می‌کند"
+      moral_courage:
+        loadings: {C: 0.80, L: 0.25}
+        label: "شجاعت اخلاقی حرفه‌ای: پای کار درست ایستادن حتی وقتی برایش هزینه دارد"
 
   bands:
     cuts:   [-1.5, -0.9, -0.35, 0.35, 0.9, 1.5]
@@ -137,355 +133,142 @@ population:
     careless:         {dist: bernoulli, p: 0.03}
 
   demographics:
+    # Form labels, so the persona and the static answer never disagree.
     - name: gender
       dist: categorical
-      choices: [["زن", 0.58], ["مرد", 0.42]]
+      choices: [["خانم", 0.70], ["آقا", 0.30]]
 
     - name: age
       dist: normal
-      mu: 35
-      sigma: 11
+      mu: 33
+      sigma: 7
       round: int
-      clip: [18, 70]
+      clip: [23, 55]
 
     - name: marital_status
       dist: conditional
       cases:
-        - when: "age < 25"
-          dist: categorical
-          choices: [["مجرد", 0.82], ["متاهل", 0.17], ["جدا شده", 0.01]]
-        - when: "age < 35"
-          dist: categorical
-          choices: [["مجرد", 0.42], ["متاهل", 0.53], ["جدا شده", 0.05]]
-        - when: "age < 50"
-          dist: categorical
-          choices: [["مجرد", 0.13], ["متاهل", 0.78], ["جدا شده", 0.07], ["همسرم فوت شده", 0.02]]
-        - default: true
-          dist: categorical
-          choices: [["مجرد", 0.05], ["متاهل", 0.80], ["جدا شده", 0.06], ["همسرم فوت شده", 0.09]]
+        - {when: "age < 26", dist: categorical, choices: [["مجرد", 0.70], ["متاهل", 0.30]]}
+        - {when: "age < 32", dist: categorical, choices: [["مجرد", 0.40], ["متاهل", 0.60]]}
+        - {default: true, dist: categorical, choices: [["مجرد", 0.16], ["متاهل", 0.84]]}
 
-    - name: children
-      dist: conditional
-      cases:
-        - {when: "marital_status == 'مجرد'", dist: constant, value: 0}
-        - when: "marital_status == 'متاهل' and age < 30"
-          dist: categorical
-          choices: [[0, 0.55], [1, 0.38], [2, 0.07]]
-        - when: "marital_status == 'متاهل' and age < 45"
-          dist: categorical
-          choices: [[0, 0.20], [1, 0.40], [2, 0.33], [3, 0.07]]
-        - when: "marital_status == 'متاهل'"
-          dist: categorical
-          choices: [[0, 0.06], [1, 0.20], [2, 0.45], [3, 0.22], [4, 0.07]]
-        - default: true
-          dist: categorical
-          choices: [[0, 0.30], [1, 0.35], [2, 0.25], [3, 0.10]]
-
+    # User: bachelor's and master's only (the form's «دکتری» is never used).
     - name: education
       dist: conditional
       cases:
-        - when: "age < 23"
-          dist: categorical
-          choices: [["زیر دیپلم", 0.03], ["دیپلم", 0.45], ["کاردانی", 0.10], ["دانشجوی کارشناسی", 0.42]]
-        - when: "age >= 50"
-          dist: categorical
-          choices: [["زیر دیپلم", 0.15], ["دیپلم", 0.32], ["کاردانی", 0.10], ["کارشناسی", 0.28], ["کارشناسی ارشد", 0.12], ["دکتری", 0.03]]
-        - default: true
-          dist: categorical
-          choices: [["زیر دیپلم", 0.05], ["دیپلم", 0.22], ["کاردانی", 0.08], ["کارشناسی", 0.39], ["کارشناسی ارشد", 0.21], ["دکتری", 0.05]]
+        - {when: "age < 27", dist: categorical, choices: [["کارشناسی", 0.90], ["کارشناسی ارشد", 0.10]]}
+        - {default: true, dist: categorical, choices: [["کارشناسی", 0.70], ["کارشناسی ارشد", 0.30]]}
 
-    - name: job
+    # Nurses graduate at ~22-23, so experience follows age.
+    - name: experience
       dist: conditional
       cases:
-        - when: "age < 25 and gender == 'زن'"
-          dist: categorical
-          choices: [["دانشجو", 0.58], ["خانه دار", 0.14], ["کارمند", 0.12], ["بیکار", 0.10], ["آزاد", 0.06]]
         - when: "age < 25"
           dist: categorical
-          choices: [["دانشجو", 0.47], ["آزاد", 0.17], ["کارمند", 0.12], ["بیکار", 0.12], ["کارگر", 0.07], ["سرباز", 0.05]]
-        - when: "age >= 58 and gender == 'زن'"
+          choices: [["کمتر از ۶ ماه", 0.25], ["۶ ماه تا ۲ سال", 0.60], ["۲ سال تا ۵ سال", 0.15]]
+        - when: "age < 28"
           dist: categorical
-          choices: [["خانه دار", 0.55], ["بازنشسته", 0.38], ["آزاد", 0.07]]
-        - when: "age >= 58"
+          choices: [["کمتر از ۶ ماه", 0.05], ["۶ ماه تا ۲ سال", 0.30], ["۲ سال تا ۵ سال", 0.60], ["۵ سال تا ۱۰ سال", 0.05]]
+        - when: "age < 33"
           dist: categorical
-          choices: [["بازنشسته", 0.70], ["آزاد", 0.22], ["کارمند", 0.08]]
-        - when: "gender == 'زن'"
+          choices: [["۶ ماه تا ۲ سال", 0.05], ["۲ سال تا ۵ سال", 0.35], ["۵ سال تا ۱۰ سال", 0.55], ["بالای ۱۰ سال", 0.05]]
+        - when: "age < 38"
           dist: categorical
-          choices:
-            - ["خانه دار", 0.32]
-            - ["کارمند", 0.24]
-            - ["معلم", 0.09]
-            - ["آزاد", 0.10]
-            - ["بیکار", 0.07]
-            - ["دانشجو", 0.06]
-            - ["پرستار", 0.04]
-            - ["حسابدار", 0.04]
-            - ["آرایشگر", 0.04]
+          choices: [["۲ سال تا ۵ سال", 0.10], ["۵ سال تا ۱۰ سال", 0.45], ["بالای ۱۰ سال", 0.45]]
         - default: true
           dist: categorical
-          choices:
-            - ["کارمند", 0.28]
-            - ["آزاد", 0.30]
-            - ["کارگر", 0.08]
-            - ["مهندس", 0.07]
-            - ["بیکار", 0.07]
-            - ["راننده", 0.05]
-            - ["معلم", 0.05]
-            - ["فروشنده", 0.05]
-            - ["دانشجو", 0.05]
+          choices: [["۵ سال تا ۱۰ سال", 0.10], ["بالای ۱۰ سال", 0.90]]
 
-    - name: ethnicity
+    # طرح is the first ~2 years; tenure (رسمی) comes with seniority.
+    - name: employment
+      dist: conditional
+      cases:
+        - when: "experience == 'کمتر از ۶ ماه' or experience == '۶ ماه تا ۲ سال'"
+          dist: categorical
+          choices: [["طرحی", 0.65], ["قراردادی", 0.15], ["شرکتی", 0.15], ["پیمانی", 0.05]]
+        - when: "experience == '۲ سال تا ۵ سال'"
+          dist: categorical
+          choices: [["طرحی", 0.10], ["پیمانی", 0.30], ["قراردادی", 0.25], ["شرکتی", 0.20], ["رسمی", 0.15]]
+        - when: "experience == '۵ سال تا ۱۰ سال'"
+          dist: categorical
+          choices: [["رسمی", 0.45], ["پیمانی", 0.30], ["قراردادی", 0.15], ["شرکتی", 0.10]]
+        - when: "education == 'کارشناسی ارشد'"
+          dist: categorical
+          choices: [["رسمی", 0.72], ["پیمانی", 0.13], ["قراردادی", 0.05], ["هیئت علمی / مربی", 0.10]]
+        - default: true
+          dist: categorical
+          choices: [["رسمی", 0.78], ["پیمانی", 0.15], ["قراردادی", 0.07]]
+
+    # Typed as a number; nurses report round figures. Official week is 44 h.
+    - name: weekly_hours
+      dist: categorical
+      choices: [[44, 0.28], [48, 0.14], [40, 0.08], [50, 0.12], [60, 0.12], [36, 0.06], [45, 0.05], [55, 0.05], [56, 0.04], [70, 0.03], [72, 0.03]]
+
+    - name: ethics_training
       dist: categorical
       choices:
-        - ["فارس", 0.62]
-        - ["ترک", 0.13]
-        - ["آذری", 0.07]
-        - ["لر", 0.06]
-        - ["کرد", 0.05]
-        - ["گیلک", 0.03]
-        - ["مازندرانی", 0.03]
-        - ["عرب", 0.01]
-
-    # Older men include Iran-Iraq war veterans; otherwise closeness to strikes,
-    # rescue or hospital work. Likelier among those with more PTSD symptoms.
-    - name: direct_war_presence
-      dist: bernoulli
-      p: "clamp((0.30 if gender == 'مرد' and age >= 55 else 0.17) + 0.08 * z.ptsd_symptoms, 0.03, 0.60)"
-      labels: {"true": "بله", "false": "خیر"}
-
-    - name: displaced_by_war
-      dist: bernoulli
-      p: "clamp(0.35 + 0.08 * z.ptsd_symptoms, 0.10, 0.70)"
-      labels: {"true": "بله", "false": "خیر"}
-
-    - name: physical_illness
-      dist: conditional
-      cases:
-        - when: "uniform(0, 1) < clamp(0.08 + 0.006 * (age - 18), 0.08, 0.45)"
-          dist: categorical
-          choices:
-            - ["فشار خون", 0.24]
-            - ["دیابت", 0.16]
-            - ["میگرن", 0.12]
-            - ["کم‌کاری تیروئید", 0.12]
-            - ["آسم", 0.07]
-            - ["بیماری قلبی", 0.08]
-            - ["دیسک کمر", 0.10]
-            - ["بیماری گوارشی", 0.07]
-            - ["چربی خون", 0.04]
-        - {default: true, dist: constant, value: "ندارد"}
-
-    - name: received_psychological_services
-      dist: bernoulli
-      p: "clamp(0.25 + 0.12 * z.psychological_distress, 0.08, 0.60)"
-      labels: {"true": "بله", "false": "خیر"}
-
-    - name: psychiatric_diagnosis
-      dist: conditional
-      cases:
-        - when: "uniform(0, 1) < (0.40 if received_psychological_services == 'بله' else 0.02)"
-          dist: conditional
-          cases:
-            - when: "z.depression > z.anxiety"
-              dist: categorical
-              choices: [["افسردگی", 0.62], ["اضطراب فراگیر", 0.14], ["دوقطبی", 0.08], ["وسواس", 0.08], ["اختلال خواب", 0.08]]
-            - default: true
-              dist: categorical
-              choices: [["اضطراب فراگیر", 0.40], ["افسردگی", 0.18], ["وسواس", 0.15], ["حملات پانیک", 0.12], ["بیش‌فعالی و کم‌توجهی", 0.07], ["اختلال استرس پس از سانحه", 0.08]]
-        - {default: true, dist: constant, value: "ندارد"}
-
-    - name: copes_with_alcohol_or_drugs
-      dist: bernoulli
-      p: "clamp((0.07 if gender == 'مرد' else 0.03) + 0.03 * z.avoidant_coping, 0.005, 0.20)"
-      labels: {"true": "بله", "false": "خیر"}
-
-  # How the respondent types each free-text answer. Kept out of the LLM's hands
-  # so the wording varies the way real typed answers do, deterministically.
-  # The form validates these fields (definition served on load): children and
-  # mobile take digits only; name, gender, marital status, job, province and the
-  # five history questions take Persian letters, space and ZWNJ only, so no
-  # «،», «.» or «/» anywhere below.
-  derived_fields:
-    - name: name_style
-      dist: categorical
-      choices: [["full", 0.50], ["first", 0.20], ["initials", 0.05], ["blank", 0.25]]
-    - name: first_name
-      dist: conditional
-      cases:
-        - when: "gender == 'زن' and age < 35"
-          dist: categorical
-          choices: [["فاطمه", 0.05], ["زهرا", 0.05], ["مریم", 0.05], ["سارا", 0.05], ["مهسا", 0.05], ["نازنین", 0.05], ["هانیه", 0.05], ["کوثر", 0.05], ["ریحانه", 0.05], ["مهدیه", 0.05], ["نگار", 0.05], ["پریسا", 0.05], ["شیما", 0.05], ["یاسمن", 0.05], ["هستی", 0.05], ["آیدا", 0.05], ["الهه", 0.05], ["سمانه", 0.05], ["بهاره", 0.05], ["نرگس", 0.05]]
-        - when: "gender == 'زن'"
-          dist: categorical
-          choices: [["فاطمه", 0.05], ["زهرا", 0.05], ["مریم", 0.05], ["معصومه", 0.05], ["زینب", 0.05], ["الهام", 0.05], ["سمیرا", 0.05], ["لیلا", 0.05], ["مینا", 0.05], ["فرشته", 0.05], ["نسرین", 0.05], ["مرضیه", 0.05], ["طاهره", 0.05], ["شهلا", 0.05], ["منیژه", 0.05], ["پروین", 0.05], ["اکرم", 0.05], ["رویا", 0.05], ["مژگان", 0.05], ["فریبا", 0.05]]
-        - when: "age < 35"
-          dist: categorical
-          choices: [["محمد", 0.05], ["علی", 0.05], ["حسین", 0.05], ["امیرحسین", 0.05], ["مهدی", 0.05], ["امیر", 0.05], ["علیرضا", 0.05], ["محمدرضا", 0.05], ["سجاد", 0.05], ["میلاد", 0.05], ["پویا", 0.05], ["آرش", 0.05], ["ابوالفضل", 0.05], ["نیما", 0.05], ["سینا", 0.05], ["پارسا", 0.05], ["ایمان", 0.05], ["امیرعلی", 0.05], ["رضا", 0.05], ["مصطفی", 0.05]]
-        - default: true
-          dist: categorical
-          choices: [["محمد", 0.05], ["علی", 0.05], ["حسین", 0.05], ["رضا", 0.05], ["حسن", 0.05], ["سعید", 0.05], ["مجید", 0.05], ["محسن", 0.05], ["احمد", 0.05], ["جواد", 0.05], ["حمید", 0.05], ["بهزاد", 0.05], ["کامران", 0.05], ["فرهاد", 0.05], ["مسعود", 0.05], ["داوود", 0.05], ["عباس", 0.05], ["غلامرضا", 0.05], ["ناصر", 0.05], ["وحید", 0.05]]
-    - name: last_name
-      dist: categorical
-      choices: [["محمدی", 0.025], ["احمدی", 0.025], ["حسینی", 0.025], ["رضایی", 0.025], ["موسوی", 0.025], ["کریمی", 0.025], ["جعفری", 0.025], ["رحیمی", 0.025], ["هاشمی", 0.025], ["صادقی", 0.025], ["قاسمی", 0.025], ["نوری", 0.025], ["اکبری", 0.025], ["عباسی", 0.025], ["کاظمی", 0.025], ["مرادی", 0.025], ["حیدری", 0.025], ["سلیمانی", 0.025], ["زارعی", 0.025], ["یوسفی", 0.025], ["ابراهیمی", 0.025], ["شریفی", 0.025], ["نجفی", 0.025], ["رستمی", 0.025], ["طاهری", 0.025], ["امینی", 0.025], ["باقری", 0.025], ["نظری", 0.025], ["قربانی", 0.025], ["سلطانی", 0.025], ["اسدی", 0.025], ["بهرامی", 0.025], ["توکلی", 0.025], ["خسروی", 0.025], ["فتحی", 0.025], ["میرزایی", 0.025], ["شجاعی", 0.025], ["رنجبر", 0.025], ["جلالی", 0.025], ["عزیزی", 0.025]]
-    - name: gender_text
-      dist: conditional
-      cases:
-        - when: "gender == 'زن'"
-          dist: categorical
-          choices: [["زن", 0.75], ["خانم", 0.20], ["مونث", 0.05]]
-        - default: true
-          dist: categorical
-          choices: [["مرد", 0.80], ["آقا", 0.15], ["مذکر", 0.05]]
-    - name: children_text
-      dist: conditional
-      cases:
-        - when: "children == 0"
-          dist: categorical
-          choices: [["0", 1.0]]   # a digits-only field on the form
-        - {default: true, dist: derived, expr: "children"}
-    - name: no_text
-      dist: categorical
-      choices: [["خیر", 0.60], ["ندارم", 0.30], ["نه", 0.10]]
-    - name: displacement_text
-      dist: conditional
-      cases:
-        - when: "displaced_by_war == 'بله'"
-          dist: categorical
-          choices: [["بله", 0.70], ["بله موقتاً از تهران رفتیم", 0.20], ["بله چند روز به شهرستان رفتیم", 0.10]]
-        - {default: true, dist: derived, expr: "no_text"}
+        - ["بله در دوره یا کارگاه های مرتبط با اخلاق بالینی شرکت کرده ام", 0.45]
+        - ["فقط واحد های دانشگاهی مرتبط با اخلاق بالینی را گذرانده ام", 0.40]
+        - ["مطلقا خیر", 0.15]
 
 # -----------------------------------------------------------------------------
 scales:
-  - name: cope4
-    match: {options_equal: ["هیچ گاه انجام نمیدهم", "خیلی کم انجام میدهم", "به طور متوسط انجام میدهم", "همیشه انجام میدهم"]}
+  - name: agree5
+    match: {options_equal: ["کاملا مخالفم", "مخالفم", "نظری ندارم", "موافقم", "کاملا موافقم"]}
     coding: low_first
-  - name: pcl5
-    match: {options_equal: ["به ندرت", "متوسط", "زیاد", "بسیار زیاد", "هرگز"]}
-    order: ["هرگز", "به ندرت", "متوسط", "زیاد", "بسیار زیاد"]
-  - name: k6
-    match: {options_equal: ["به ندرت", "گاهی اوقات", "اکثر اوقات", "همیشه", "هیچ وقت"]}
-    order: ["هیچ وقت", "به ندرت", "گاهی اوقات", "اکثر اوقات", "همیشه"]
-  - name: phq_gad
-    match: {options_equal: ["چند روز", "بیش از نیمی از روزها", "تقریبا هر روز", "اصلا"]}
-    order: ["اصلا", "چند روز", "بیش از نیمی از روزها", "تقریبا هر روز"]
-  - name: isi_severity
-    match: {options_equal: ["کمی", "متوسط", "شدید", "بسیار شدید", "هرگز"]}
-    order: ["هرگز", "کمی", "متوسط", "شدید", "بسیار شدید"]
-  # Scored as dissatisfaction, so every ISI item runs in the insomnia direction.
-  - name: isi_satisfaction
-    match: {options_equal: ["راضی", "متوسط", "ناراضی", "بسیار ناراضی", "بسیار راضی"]}
-    order: ["بسیار راضی", "راضی", "متوسط", "ناراضی", "بسیار ناراضی"]
-  - name: isi_interference
-    match: {options_equal: ["کمی", "نسبتا", "زیاد", "بسیار تداخل می کند", "هرگز تداخل نمی کند"]}
-    order: ["هرگز تداخل نمی کند", "کمی", "نسبتا", "زیاد", "بسیار تداخل می کند"]
-  - name: isi_noticeable
-    match: {options_equal: ["کمی", "نسبتا", "زیاد", "بسیار قابل توجه است", "اصلا قابل توجه نیست"]}
-    order: ["اصلا قابل توجه نیست", "کمی", "نسبتا", "زیاد", "بسیار قابل توجه است"]
+  - name: md5
+    match: {options_equal: ["هرگز/هیچ", "کم", "متوسط", "زیاد", "خیلی زیاد"]}
+    coding: low_first
+  - name: freq5
+    match: {options_equal: ["هرگز", "به ندرت", "گاهی اوقات", "اغلب اوقات", "همیشه"]}
+    coding: low_first
 
 constructs:
-  # --- K6, GAD-2, PHQ-2, ISI ---
-  - key: k6_distress
-    label: "پریشانی روانی در یک ماه گذشته"
-    traits: [psychological_distress]
-    match: {scale: k6}
-  - key: gad2_anxiety
-    label: "اضطراب در دو هفته‌ی گذشته"
-    traits: [anxiety]
-    match: {question_id_in: ["54232021", "54232054"]}
-  - key: phq2_depression
-    label: "افسردگی در دو هفته‌ی گذشته"
-    traits: [depression]
-    match: {question_id_in: ["54232311", "54232387"]}
-  - key: isi_insomnia
-    label: "شدت بی‌خوابی و اثر آن"
-    traits: [insomnia]
-    match: {any: [{scale: isi_severity}, {scale: isi_satisfaction}, {scale: isi_interference}, {scale: isi_noticeable}]}
+  - key: ethical_leadership
+    label: "رهبری اخلاقی مدیران سازمان و بخش"
+    traits: [ethical_leadership]
+    match: {scale: agree5}
+    reverse_when: {question_id_in: ["57726813"]}
 
-  # --- Brief COPE, grouped by the trait behind each pair of subscales ---
-  - key: cope_active_planning
-    label: "مقابله‌ی فعال و برنامه‌ریزی"
-    traits: [active_coping]
-    match: {question_id_in: ["54232721", "54232971", "54233414", "54233558"]}
-  - key: cope_support_venting
-    label: "حمایت عاطفی، کمک گرفتن و ابراز احساسات"
-    traits: [support_seeking]
-    match: {question_id_in: ["54232862", "54233448", "54233304", "54233537", "54233280", "54233514"]}
-  - key: cope_reframing_acceptance
-    label: "بازنگری مثبت و پذیرش"
-    traits: [reframing_acceptance]
-    match: {question_id_in: ["54233363", "54233471", "54233504", "54233543"]}
-  - key: cope_religion
-    label: "مذهب و معنویت"
-    traits: [religious_coping]
-    match: {question_id_in: ["54233522", "54233574"]}
-  - key: cope_humor
-    label: "شوخ‌طبعی"
-    traits: [humor_coping]
-    match: {question_id_in: ["54233486", "54233582"]}
-  - key: cope_avoidance
-    label: "سرگرم کردن خود، انکار و دست کشیدن از تلاش"
-    traits: [avoidant_coping]
-    match: {question_id_in: ["54232658", "54233494", "54232734", "54233252", "54232917", "54233463"]}
-  - key: cope_substance
-    label: "مصرف مشروب یا مواد برای کنار آمدن"
-    traits: [avoidant_coping]
-    match: {question_id_in: ["54232756", "54233334"]}
-  - key: cope_self_blame
-    label: "سرزنش خود"
-    traits: [self_blame]
-    match: {question_id_in: ["54233403", "54233564"]}
+  # Both rows of a situation stay in the same chunk, so frequency and distress
+  # are answered side by side; six situations per chunk.
+  - key: md_situations_1_6
+    label: "موقعیت‌های بالینی ۱ تا ۶: فراوانی و شدت ناراحتی"
+    traits: [md_frequency, md_intensity]
+    match:
+      question_id_in: ["57838651#00", "57838651#01", "57839114#00", "57839114#01", "57839248#00", "57839248#01",
+                       "57839307#00", "57839307#01", "57839358#00", "57839358#01", "57839486#00", "57839486#01"]
+  - key: md_situations_7_12
+    label: "موقعیت‌های بالینی ۷ تا ۱۲: فراوانی و شدت ناراحتی"
+    traits: [md_frequency, md_intensity]
+    match:
+      question_id_in: ["57840014#00", "57840014#01", "57839524#00", "57839524#01", "57839533#00", "57839533#01",
+                       "57839549#00", "57839549#01", "57839588#00", "57839588#01", "57839607#00", "57839607#01"]
+  - key: md_situations_13_18
+    label: "موقعیت‌های بالینی ۱۳ تا ۱۸: فراوانی و شدت ناراحتی"
+    traits: [md_frequency, md_intensity]
+    match:
+      question_id_in: ["57839561#00", "57839561#01", "57839625#00", "57839625#01", "57839642#00", "57839642#01",
+                       "57839634#00", "57839634#01", "57839653#00", "57839653#01", "57839662#00", "57839662#01"]
 
-  # --- PCL-5 clusters ---
-  - key: pcl_intrusion
-    label: "یادآوری‌های مزاحم تجربه‌ی جنگ"
-    traits: [ptsd_symptoms]
-    match: {question_id_in: ["54233617", "54233685", "54233691", "54233700", "54233705"]}
-  - key: pcl_avoidance
-    label: "دوری از یادآورهای تجربه‌ی جنگ"
-    traits: [ptsd_symptoms]
-    match: {question_id_in: ["54233730", "54233739"]}
-  - key: pcl_cognition_mood
-    label: "تغییرات منفی در افکار و احساسات پس از جنگ"
-    traits: [ptsd_symptoms, depression]
-    match: {question_id_in: ["54233746", "54233756", "54233773", "54233824", "54233842", "54233866", "54233906"]}
-  - key: pcl_arousal
-    label: "برانگیختگی، گوش‌به‌زنگی و مشکل خواب و تمرکز"
-    traits: [ptsd_symptoms, anxiety]
-    match: {question_id_in: ["54233935", "54233942", "54233952", "54233980", "54233991", "54234002"]}
+  - key: moral_courage
+    label: "شجاعت اخلاقی حرفه‌ای"
+    traits: [moral_courage]
+    match: {scale: freq5}
+    reverse_when: {question_id_in: ["57731607"]}
 
 static_answers:
-  - name: full_name
-    match: {question_id: "54228147"}
-    # Optional on the form (aria-required="false"): a quarter leave it blank.
-    value: "{% set d = persona.derived %}{% if d.name_style == 'full' %}{{ d.first_name }} {{ d.last_name }}{% elif d.name_style == 'first' %}{{ d.first_name }}{% elif d.name_style == 'initials' %}{{ d.first_name[0] }} {{ d.last_name[0] }}{% endif %}"
-    exclude_from_psychometrics: true
-  - {name: gender, match: {question_id: "54228224"}, value: "{{ persona.derived.gender_text }}", exclude_from_psychometrics: true}
-  - {name: age, match: {question_id: "54228254"}, value: "{{ persona.demographics.age }}", exclude_from_psychometrics: true}
-  - {name: marital_status, match: {question_id: "54228270"}, value: "{{ persona.demographics.marital_status }}", exclude_from_psychometrics: true}
-  - {name: job, match: {question_id: "54228412"}, value: "{{ persona.demographics.job }}", exclude_from_psychometrics: true}
-  - {name: children, match: {question_id: "54228461"}, value: "{{ persona.derived.children_text }}", exclude_from_psychometrics: true}
-  - {name: province, match: {question_id: "54228553"}, value: "تهران", exclude_from_psychometrics: true}
-  - {name: ethnicity, match: {question_id: "54228631"}, value: "{{ persona.demographics.ethnicity }}", exclude_from_psychometrics: true}
-  - {name: education, match: {question_id: "54228635"}, value: "{{ persona.demographics.education }}", exclude_from_psychometrics: true}
-  - name: direct_war_presence
-    match: {question_id: "54228844"}
-    value: "{{ 'بله' if persona.demographics.direct_war_presence == 'بله' else persona.derived.no_text }}"
-    exclude_from_psychometrics: true
-  - {name: displaced_by_war, match: {question_id: "54228867"}, value: "{{ persona.derived.displacement_text }}", exclude_from_psychometrics: true}
-  - name: physical_illness
-    match: {question_id: "54229145"}
-    value: "{% set v = persona.demographics.physical_illness %}{{ persona.derived.no_text if v == 'ندارد' else 'بله ' ~ v }}"
-    exclude_from_psychometrics: true
-  - name: psychological_services
-    match: {question_id: "54229230"}
-    value: "{{ 'بله' if persona.demographics.received_psychological_services == 'بله' else persona.derived.no_text }}"
-    exclude_from_psychometrics: true
-  - name: psychiatric_diagnosis
-    match: {question_id: "54229308"}
-    value: "{% set v = persona.demographics.psychiatric_diagnosis %}{{ persona.derived.no_text if v == 'ندارد' else 'بله ' ~ v }}"
-    exclude_from_psychometrics: true
-  # Optional; left blank so no real person's number is ever submitted.
-  - {name: mobile, match: {question_id: "54229350"}, value: "", exclude_from_psychometrics: true}
+  - {name: gender, match: {question_id: "57726240"}, value: "{{ persona.demographics.gender }}", exclude_from_psychometrics: true}
+  - {name: age, match: {question_id: "57726241"}, value: "{{ persona.demographics.age }}", exclude_from_psychometrics: true}
+  - {name: marital_status, match: {question_id: "57726242"}, value: "{{ persona.demographics.marital_status }}", exclude_from_psychometrics: true}
+  - {name: education, match: {question_id: "57726243"}, value: "{{ persona.demographics.education }}", exclude_from_psychometrics: true}
+  - {name: experience, match: {question_id: "57726244"}, value: "{{ persona.demographics.experience }}", exclude_from_psychometrics: true}
+  - {name: employment, match: {question_id: "57726245"}, value: "{{ persona.demographics.employment }}", exclude_from_psychometrics: true}
+  - {name: weekly_hours, match: {question_id: "57726246"}, value: "{{ persona.demographics.weekly_hours }}", exclude_from_psychometrics: true}
+  - {name: ethics_training, match: {question_id: "57726247"}, value: "{{ persona.demographics.ethics_training }}", exclude_from_psychometrics: true}
+  # Optional prize-draw mobile number: left blank so no real person's number is
+  # ever submitted or entered into the draw.
+  - {name: mobile, match: {question_id: "58458936"}, value: "", exclude_from_psychometrics: true}
 
 skip: []
 
@@ -496,23 +279,32 @@ answering:
   temperature: {min: 0.55, max: 0.85}
   fuzzy: {algorithm: ratio, min_score: 86}
   completeness:
-    # Static answers (even blank ones) always count; every scale item is needed.
     min_ratio: 1.0
     denominator: answerable
-    max_retries: 8   # 2026-10-24: under Google 429 storms personas died at 60-97% after 3 attempts
+    max_retries: 8
     retry_scope: failed_constructs_only
   careless: {enabled: true, anchor_stickiness: 0.70, drift: [-1, 1], apply_static_answers: true}
-  # 2026-10-22: one step of response error on 25% of items. Simulated on the
-  # 100 gemma100 answer sets: K6 alpha 0.95 -> 0.89, GAD-2/PHQ-2 0.89/0.87 ->
-  # 0.74/0.76, COPE active 0.87 -> 0.70; clinical shares unchanged.
-  item_noise: {p: 0.25}
+  item_noise: {p: 0.20}
+  day_states:
+    - "امروز شیفت صبح بودی و بخش نسبتاً آرام بود."
+    - "دیشب شیفت شب بودی و هنوز خستگی‌اش در تنت مانده."
+    - "امروز بخش شلوغ بود و چند بیمار بدحال داشتید."
+    - "امروز با یکی از همکاران سر تقسیم کار بحثتان شد."
+    - "امروز روز استراحتت است و صبح را با خانواده گذراندی."
+    - "امروز یکی از بیماران از مراقبتت تشکر کرد و حالت خوب است."
+    - "این هفته به خاطر کمبود نیرو دو شیفت اضافه ایستادی."
+    - "امروز روز معمولی‌ای بود؛ نه خیلی سخت، نه خیلی آسان."
+    - "امروز سرپرستار جلوی بقیه از کارت تعریف کرد."
+    - "امروز سر یک دستور پزشک که به نظرت درست نبود دلخور شدی."
+    - "امروز همراه یک بیمار سر دیر رسیدن کارهای اداری با شما بحث کرد."
+    - "این هفته در جلسه‌ی بخش درباره‌ی ایمنی بیمار صحبت شد."
   reverse_tags: {direct: "[مستقیم]", reverse: "[معکوس]"}
 
 response_style_nudges:
   rules:
     - {when: "acquiescence > 0.30", text: "در گویه‌های مرزی کمی به سمت گزینه‌های بالاتر متمایل می‌شوی."}
     - {when: "acquiescence < -0.30", text: "در گویه‌های مرزی کمی محتاط‌تری و به گزینه‌های پایین‌تر متمایل می‌شوی."}
-    - {when: "extreme_response > 0.30", text: "هرجا گزینه‌ای واقعاً با حال‌وروزت می‌خواند، راحت سرِ طیف را انتخاب می‌کنی."}
+    - {when: "extreme_response > 0.30", text: "هرجا گویه‌ای واقعاً با حال‌وروزت می‌خواند، راحت سرِ طیف را انتخاب می‌کنی."}
     - {when: "extreme_response < -0.30", text: "معمولاً گزینه‌های میانی را به دو سرِ طیف ترجیح می‌دهی."}
   default: "سبک پاسخ‌دهی تو عادی و متعادل است."
 
