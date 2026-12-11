@@ -73,6 +73,12 @@ Format: **symptom** → cause → what the code does now (where).
 - **36 questions all reading «فراوانی» or «شدت ناراحتی»** → a row title is
   only a facet of the matrix stem (18 situations × frequency/distress) → the
   flattened row text is «stem — row».
+- **20 «submitted» runs, none in the researcher's export** → success was a
+  substring text match checked *before* clicking send, and the form's last
+  statement page («از وقت ارزشمندی … سپاسگزاریم») sits above the send button →
+  success requires a send click, the send button gone, and a 2xx write after
+  the click or a thanks text. Never trust a first live send without the
+  researcher's export (or the survey's response count) showing it.
 - **«submitted (72 field(s) filled)» where 73 were expected, no warning** → a
   required «multiple choice» item (`allow_multiple_select`) renders
   `role="checkbox"`, the reader only looked for radios and called it `other`,

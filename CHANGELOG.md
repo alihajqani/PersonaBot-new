@@ -58,6 +58,12 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
 
 ### Fixed
 
+- **`porsline_v2`: forms logged as submitted were never sent.** Success was a
+  text match («سپاسگزاریم», …) checked before the send click; a statement page
+  above the send button that thanks the respondent made every run «succeed»
+  without clicking. Now nothing counts as sent until the send button was
+  clicked and has left the page, with a 2xx write after the click or a thanks
+  text to back it; a write with no answer raises `SubmissionUncertainError`.
 - **`porsline_v2`: multiple-choice questions were sent blank.** A type-3
   question with `allow_multiple_select` is now extracted as `CHECKBOX`, the
   page reader sees `role="checkbox"` choices, and phase 4 ticks every part of

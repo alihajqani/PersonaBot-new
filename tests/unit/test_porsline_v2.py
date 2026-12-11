@@ -255,3 +255,41 @@ async def test_a_checkbox_answer_ticks_each_named_choice_once(dom):
         "[role=checkbox]", "(els) => els.map((e) => e.getAttribute('aria-checked'))"
     )
     assert checked == ["true", "false", "true"]
+
+
+# mI2fENmh: the last statement page («… سپاسگزاریم») sits above the send button.
+# The text matched a success selector, `_finish` returned before clicking, and
+# 20 forms were logged «submitted» while Porsline received none.
+_LAST_PAGE = """
+<div id="app">
+  <div><label for="question-61">از وقت ارزشمندی که اختصاص دادید سپاسگزاریم.</label></div>
+  <button class="shared_send_button__x">ارسال</button>
+</div>
+<script>
+  document.querySelector('button').addEventListener('click', () => {
+    window.sendClicks = (window.sendClicks || 0) + 1;
+    document.getElementById('app').innerHTML = '<p>پاسخ شما ثبت شد</p>';
+  });
+</script>
+"""
+
+
+def _submitter():
+    submitter = object.__new__(PorslineV2Submitter)
+    submitter.name = "t"
+    return submitter
+
+
+@pytest.mark.asyncio
+async def test_thanks_text_above_an_unclicked_send_button_is_not_success(dom):
+    page = await dom(_LAST_PAGE)
+    assert await _submitter().detect_success(page) is False
+
+
+@pytest.mark.asyncio
+async def test_finish_clicks_send_even_when_thanks_text_is_showing(dom):
+    page = await dom(_LAST_PAGE)
+    submitter = _submitter()
+    await submitter._finish(page)
+    assert await page.evaluate("window.sendClicks") == 1
+    assert await submitter.detect_success(page) is True

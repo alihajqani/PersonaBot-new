@@ -61,13 +61,15 @@ Facts established by walking the live form end to end (22 pages)
 
 from __future__ import annotations
 
+import asyncio
 import re
+import weakref
 from typing import Any
 from urllib.parse import urlparse
 
 from personabot.domain.models import Option, Question, QuestionType
 from personabot.domain.text import normalize_for_match
-from personabot.errors import ExtractionError, SubmissionError
+from personabot.errors import ExtractionError, SubmissionError, SubmissionUncertainError
 from personabot.logging_setup import get_logger
 from personabot.providers.base import FormSubmitter, SchemaExtractor
 from personabot.providers.registry import register_extractor, register_submitter
@@ -98,6 +100,7 @@ _CHANGE_TIMEOUT_MS = 12_000
 _POLL_MS = 300
 _NAV_ATTEMPTS = 3
 _FINISH_ATTEMPTS = 6
+_CONFIRM_TIMEOUT_S = 30.0
 
 _SUCCESS_SELECTORS = (
     "text=سپاس‌گزاریم",
@@ -472,11 +475,63 @@ class PorslineV2Submitter(FormSubmitter):
     """
 
     async def prepare(self, page: Any) -> None:
+        self._watch_writes(page)
         if not await _click_start(page):
             raise SubmissionError(
                 "Clicked «شروع» but no question rendered. The welcome page markup "
                 "has probably changed."
             )
+
+    # --- what the send click did -------------------------------------------
+    #
+    # Success is never read off the page alone: on mI2fENmh the last statement
+    # page says «… سپاسگزاریم» right above the send button, and a text match
+    # there logged 20 forms as submitted that were never sent. A form counts as
+    # sent only after the send button was clicked AND has left the page, with
+    # either a 2xx write from the server or a thank-you text to show for it.
+
+    def _send_log(self, page: Any) -> dict[str, Any]:
+        logs = self.__dict__.setdefault("_send_logs", weakref.WeakKeyDictionary())
+        return logs.setdefault(page, {"clicked": False, "writes": []})
+
+    def _watch_writes(self, page: Any) -> None:
+        """Record same-origin writes made after the send click, with status."""
+        state = self._send_log(page)
+
+        def is_write(request: Any) -> bool:
+            return request.method in ("POST", "PUT", "PATCH")
+
+        def on_request(request: Any) -> None:
+            if state["clicked"] and is_write(request):
+                state["writes"].append([request, None])
+
+        def on_response(response: Any) -> None:
+            for write in state["writes"]:
+                if write[0] is response.request and write[1] is None:
+                    write[1] = response.status
+                    break
+
+        page.on("request", on_request)
+        page.on("response", on_response)
+
+    async def _send_visible(self, page: Any) -> bool:
+        from playwright.async_api import Error as PlaywrightError
+
+        try:
+            return await page.locator(_SEND_BUTTON).first.is_visible(timeout=500)
+        except PlaywrightError:
+            return False
+
+    async def _thanks_visible(self, page: Any) -> bool:
+        from playwright.async_api import Error as PlaywrightError
+
+        for selector in _SUCCESS_SELECTORS:
+            try:
+                if await page.locator(selector).first.is_visible(timeout=500):
+                    return True
+            except PlaywrightError:
+                continue
+        return False
 
     async def fill_page(self, page: Any, answers: dict[str, str]) -> int:
         state = await _read_state(page)
@@ -793,9 +848,10 @@ class PorslineV2Submitter(FormSubmitter):
         """
         from playwright.async_api import Error as PlaywrightError
 
+        state = self._send_log(page)
         for attempt in range(1, _FINISH_ATTEMPTS + 1):
-            if await self.detect_success(page):
-                return
+            # Never ask "did it work?" before the first click: the page above
+            # the send button may already be thanking the respondent.
             button = page.locator(_SEND_BUTTON).first
             if not await button.count():
                 return
@@ -805,18 +861,47 @@ class PorslineV2Submitter(FormSubmitter):
             except PlaywrightError:
                 pass
             log.info("%s: clicking the send button (%r), step %d.", self.name, label, attempt)
+            state["clicked"] = True
             try:
                 await button.click(force=True, timeout=20_000)
             except PlaywrightError as exc:
                 log.warning("%s: send click failed: %s", self.name, exc)
                 return
             await page.wait_for_timeout(2_500)
+            if not await self._send_visible(page):
+                return
 
     async def detect_success(self, page: Any) -> bool:
-        for selector in _SUCCESS_SELECTORS:
-            try:
-                if await page.locator(selector).first.is_visible(timeout=1_500):
+        state = self._send_log(page)
+        if not state["clicked"]:
+            return False
+
+        loop = asyncio.get_running_loop()
+        started = loop.time()
+        while True:
+            writes = state["writes"]
+            accepted = any(s is not None and 200 <= s < 300 for _, s in writes)
+            if not await self._send_visible(page):
+                if accepted:
                     return True
-            except Exception:  # noqa: BLE001 — a missing selector is not an error
-                continue
+                if await self._thanks_visible(page):
+                    return True
+            in_flight = any(s is None for _, s in writes)
+            waited = loop.time() - started
+            if waited >= _CONFIRM_TIMEOUT_S or (not in_flight and waited >= 10.0):
+                break
+            await asyncio.sleep(0.5)
+
+        if any(s is None for _, s in state["writes"]):
+            raise SubmissionUncertainError(
+                "the send request left the browser and was never answered; the "
+                "response may have landed — check the survey's own count before "
+                "re-running this file."
+            )
+        refused = [f"{s} {w.url}" for w, s in state["writes"] if s is not None and s >= 300]
+        log.warning(
+            "%s: no confirmation after the send click (send button %s; refused: %s).",
+            self.name, "still showing" if await self._send_visible(page) else "gone",
+            ", ".join(refused) or "none",
+        )
         return False
