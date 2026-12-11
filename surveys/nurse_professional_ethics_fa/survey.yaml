@@ -24,8 +24,8 @@ locale: fa
 title: "بررسی سلامت روان بزرگسالان پس از جنگ"
 
 form:
-  provider: porsline
-  url: null   # the NEW form's URL goes here
+  provider: porsline_v2
+  url: https://survey.porsline.ir/s/mI2fENmh
   # One question per page: above the question count (79 + statement pages).
   max_pages: 400
   pacing:
