@@ -136,6 +136,22 @@ Format: **symptom** → cause → what the code does now (where).
   radio group `element_N`; a checkbox group is `element_N_1…k` → one question
   per row; one `CHECKBOX` question per group, answered `"A | B"`.
 
+## FormAfzar (`providers/formafzar`)
+
+- The public page is a shell; the loader script's query names `domain` and
+  `formId`, and `POST <domain>/form/getForm/<formId>` returns the definition.
+- A classic form holds every page in the DOM. «مرحله بعد» and «ثبت فرم» share
+  one class, so the end is known by the `…/form/save/<id>` request it makes.
+- Input names are random on every load and fields carry no id: match by title.
+- A radio advances the page by itself only in «line» forms (unsupported); if
+  support is added, «next» must not be clicked after it.
+- A toggle left alone records its «off» text, so it needs an answer.
+- Captcha kinds (`.form-recaptcha`, `.form-captcha`) stop the submission; both
+  were read from the script, neither seen live.
+- Verified 2026-12-14 on a 35-page form with the save request intercepted; no
+  response has been sent to FormAfzar, so its real reply to one is unseen.
+- The scale's items may run «5 … 1»: give such a scale `coding: high_first`.
+
 ## Browser and Tor (`infrastructure/browser`, `providers/base`)
 
 - Every context failed with Tor on → Chromium refuses SOCKS5 authentication →

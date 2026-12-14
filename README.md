@@ -454,7 +454,7 @@ title: "…"              # optional, available to templates as survey.title
 
 ```yaml
 form:
-  provider: porsline    # porsline | porsline_v2 | porsa | google_forms | avalform | digisurvey
+  provider: porsline    # porsline | porsline_v2 | porsa | google_forms | avalform | digisurvey | formafzar
   url: https://…        # absolute http(s) URL; wins over BASE_FORM_URL
   max_pages: 400        # page budget for phases 1 and 4; default MAX_PAGES
   pacing:                          # optional: make phase 4 take as long as a person
@@ -787,6 +787,7 @@ Keep those output instructions if you replace the user templates.
 | is a Google Form | `google_forms` | Waits for hydration; detects a rejected page and names the empty fields |
 | is on form.avalform.com | `avalform` | Server-paginated; matrix rows become questions; a checkbox group is one question answered `"A \| B"`. Extraction fills placeholders to page forward but never posts the last page |
 | is on DigiSurvey | `digisurvey` | Carried over from 2.x unchanged |
+| is on formafzar.com (a «classic» form) | `formafzar` | Reads the definition the page loads, so extraction types nothing. Radio, dropdown, toggle, checkbox and text fields; no matrices or «line» forms yet. Stops at a captcha |
 
 If `porsline` refuses a schema with "each report all N of the page's radios",
 the form uses Porsline's grouped renderer: switch to `porsline_v2`.

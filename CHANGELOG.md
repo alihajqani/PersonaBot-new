@@ -10,6 +10,10 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
 
 ### Added
 
+- **`form.provider: formafzar`** for «classic» forms on formafzar.com: the
+  schema is read from the form's own definition (nothing is typed to extract
+  it) and submission fills the rendered page, confirming from the server's
+  reply. Design: `docs/specs/2026-12-14-formafzar-provider-design.md`.
 - **Porsline classic: multiple-choice questions.** Checkbox choices
   (`role="checkbox"`) are extracted as `CHECKBOX` questions instead of being
   dropped as statement pages; phase 4 ticks every choice of an answer joined
