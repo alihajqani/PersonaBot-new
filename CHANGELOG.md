@@ -10,6 +10,8 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
 
 ### Added
 
+- **Survey `digital_empathy_marital_fa`** (client alireza_farahani): 106 questions,
+  synthetic dataset; the exported answers carry a synthetic-data label.
 - **`form.provider: formafzar`** for «classic» forms on formafzar.com: the
   schema is read from the form's own definition (nothing is typed to extract
   it) and submission fills the rendered page, confirming from the server's

@@ -1,0 +1,191 @@
+# =============================================================================
+# Client: Alireza Farahani (alireza_farahani) — «همدلی دیجیتال ۲» (survey 3057906)
+#
+# Population: married at least one full year. Full target, if it goes ahead:
+# 360 (200 women, 160 men). First sample: 10 (5 + 5).
+#
+# 106 answerable questions: 7 demographics; 36 online empathy (6 x 6, agree-first
+# 6-point); 14 RDAS; 31 relationship mindfulness; 18 PRQC (6 x 3, 1-7).
+# Keying and subscales were read off the item wording, and the latent loadings
+# are ASSUMPTIONS: no hypotheses or scoring manual came from the researcher.
+# Correlations between scales in the output are therefore inputs, not findings.
+# =============================================================================
+version: 2
+id: digital_empathy_marital_fa
+locale: fa
+title: "همدلی دیجیتال و کیفیت رابطه زناشویی (داده مصنوعی)"
+
+form:
+  provider: porsline_v2
+  url: null
+  max_pages: 200
+
+prompt:
+  role: "یک فرد متأهل ساکن ایران"
+  study_context: >-
+    پاسخ‌دهندگان این مطالعه زنان و مردان متأهل ایرانی‌اند که دست‌کم یک سال از ازدواج
+    رسمی و زندگی مشترکشان گذشته است. پرسش‌نامه چهار چیز را می‌پرسد: در فضای آنلاین
+    چقدر حال دیگران را می‌فهمند و با آن‌ها همدلی می‌کنند؛ با همسرشان چقدر توافق،
+    مشاجره و فعالیت مشترک دارند؛ در رابطه چقدر حواسشان جمع، پذیرا و در لحظه‌اند؛ و
+    رابطه‌شان چقدر رضایت‌بخش، صمیمی، قابل‌اعتماد و پرشور است.
+  persona_sections:
+    daily_life: "زندگی روزمره‌اش: خانه، کار یا خانه‌داری، فرزندان (اگر دارد)، شهر و پول و رفت‌وآمد."
+    marriage: "زندگی مشترکش: چطور با همسرش تصمیم می‌گیرند، سر چه چیزهایی بحثشان می‌شود، با هم چه می‌کنند، و صمیمیت و اعتمادشان چطور است."
+    togetherness: "وقتی کنار همسرش است چقدر حواسش به اوست، تفاوت‌هایش را چقدر می‌پذیرد، و بعد از دلخوری چطور آرام می‌شود یا نمی‌شود."
+    online_life: "حضورش در فضای مجازی: کجا وقت می‌گذراند، ناراحتی یا دعوای دیگران را چقدر می‌فهمد و چقدر رویش اثر می‌گذارد."
+  persona_rules:
+    - "جنسیت، سن، تحصیلات، اشتغال، زمینه‌ی کاری، سال‌های ازدواج، تعداد فرزند و ساعت استفاده از فضای مجازی را دقیقاً همان‌طور که آمده رعایت کن. «سال‌های ازدواج» سال‌های کامل است؛ ۱ یعنی یک سال و چند ماه."
+    - "نام هیچ شخص، شرکت یا محله‌ای را نیاور. واژه‌های «سطح»، «متوسط»، «همدلی دیجیتال» و «ذهن‌آگاهی» را به کار نبر؛ همان را با رفتار و مثال روزمره نشان بده."
+    - "هیچ دو نفری نباید با یک جمله‌ی مشابه شروع شوند؛ جزئیات هر زندگی مخصوص خودش باشد."
+  answer_rules:
+    - >-
+      سطح‌ها نسبت به متأهل‌های دیگر ایران است، نه نسبت به وسط فهرست گزینه‌ها. بیشتر
+      زوج‌ها رابطه‌شان را از وسط طیف بهتر ارزیابی می‌کنند.
+    - >-
+      همدلی آنلاین: «متوسط» یعنی بیشتر «تا حدودی موافقم» و «موافقم»؛ «پایین» یعنی بیشتر
+      «تاحدودی مخالفم» و «مخالفم»؛ «بالا» یعنی بیشتر «موافقم» و «خیلی موافقم».
+    - >-
+      توافق با همسر: «متوسط» یعنی بیشتر «اغلب موافقیم» و گاهی «گاهی موافقیم»؛ «پایین»
+      یعنی بیشتر «گاهی موافقیم» و «به ندرت اختلاف نظر داریم» و «اغلب اختلاف نظر داریم».
+      در پرسش‌های مشاجره، پشیمانی و طلاق، «متوسط» یعنی بیشتر «به ندرت» و «گاهی».
+    - >-
+      در طیف ۱ تا ۷ عدد ۱ کمترین و ۷ بیشترین است. «متوسط» یعنی بیشتر ۵، گاهی ۴ یا ۶؛
+      «پایین» یعنی بیشتر ۳ و ۴؛ «بالا» یعنی بیشتر ۶ و ۷.
+    - "هر گویه را جداگانه بسنج؛ معمولاً در هر بخش دو یا سه گزینه‌ی مختلف انتخاب می‌کنی."
+
+population:
+  seed: null
+  # Q = relationship quality, M = mindful / regulated, E = empathic tendency.
+  latent_model:
+    common_factors: [Q, M, E]
+    dimensions:
+      emp_cognitive: {loadings: {E: 0.60, M: 0.35}, label: "فهمیدن حال دیگران در فضای آنلاین و دیدن ماجرا از نگاه آن‌ها"}
+      emp_concern: {loadings: {E: 0.80}, label: "دلسوزی، خشم به خاطر دیگران و هم‌حسی با آن‌ها در فضای آنلاین"}
+      emp_distress: {loadings: {E: 0.55, M: -0.35}, label: "دلواپسی و اضطراب خودش از دیدن رنج دیگران در فضای آنلاین"}
+      consensus: {loadings: {Q: 0.70, M: 0.15}, label: "توافق با همسر در امور مهم زندگی"}
+      harmony: {loadings: {Q: 0.75, M: 0.25}, label: "کم بودن مشاجره، پشیمانی و فکر جدایی (بالا یعنی رابطه‌ی آرام‌تر)"}
+      cohesion: {loadings: {Q: 0.65, E: 0.15}, label: "گفت‌وگو، همکاری و فعالیت مشترک با همسر"}
+      rm_acceptance: {loadings: {M: 0.60, Q: 0.40}, label: "پذیرفتن همسر و شنیدن حرفش بدون قضاوت"}
+      rm_presence: {loadings: {M: 0.60, Q: 0.45}, label: "حضور و توجه کامل در لحظه‌های با همسر بودن"}
+      rm_nonreactivity: {loadings: {M: 0.65, Q: 0.25}, label: "رها کردن هیجان‌های منفی بعد از دلخوری و گیر نکردن در آن‌ها"}
+      rm_awareness: {loadings: {M: 0.50, Q: 0.25, E: 0.30}, label: "آگاهی از احساس خود و حال همسر"}
+      closeness: {loadings: {Q: 0.85}, label: "رضایت، صمیمیت و عشق در رابطه"}
+      trust_commitment: {loadings: {Q: 0.75, M: 0.10}, label: "اعتماد و تعهد به همسر"}
+      passion: {loadings: {Q: 0.65}, label: "شور و اشتیاق در رابطه"}
+  bands:
+    cuts:   [-1.5, -0.9, -0.35, 0.35, 0.9, 1.5]
+    labels: ["خیلی پایین", "پایین", "کمی پایین", "متوسط", "کمی بالا", "بالا", "خیلی بالا"]
+  response_style:
+    acquiescence:     {dist: normal, mu: 0.0, sigma: 0.35}
+    extreme_response: {dist: normal, mu: 0.0, sigma: 0.40}
+    careless:         {dist: bernoulli, p: 0.0}
+  demographics:
+    - {name: gender, dist: categorical, choices: [["زن", 0.5556], ["مرد", 0.4444]]}   # 200 / 160
+    - {name: age, dist: normal, mu: 36, sigma: 8.5, round: int, clip: [21, 62], on_out_of_range: resample}
+    - name: marriage_age
+      dist: conditional
+      persist: false
+      cases:
+        - {when: "gender == 'زن'", dist: normal, mu: 24, sigma: 4, round: int, clip: [18, "age - 1"], on_out_of_range: resample}
+        - {default: true, dist: normal, mu: 27.5, sigma: 4, round: int, clip: [20, "age - 1"], on_out_of_range: resample}
+    - {name: years_married, dist: derived, expr: "age - marriage_age"}
+    - name: children
+      dist: conditional
+      cases:
+        - {when: "years_married < 3", dist: categorical, choices: [[0, 0.88], [1, 0.12]]}
+        - {when: "years_married < 7", dist: categorical, choices: [[0, 0.42], [1, 0.50], [2, 0.08]]}
+        - {when: "years_married < 15", dist: categorical, choices: [[0, 0.12], [1, 0.45], [2, 0.38], [3, 0.05]]}
+        - {default: true, dist: categorical, choices: [[0, 0.04], [1, 0.22], [2, 0.50], [3, 0.24]]}
+    - name: education
+      dist: conditional
+      cases:
+        - {when: "age < 24", dist: categorical, choices: [["دیپلم", 0.50], ["کاردانی", 0.20], ["کارشناسی", 0.30]]}
+        - {when: "age < 41", dist: categorical, choices: [["سیکل و کمتر", 0.04], ["دیپلم", 0.22], ["کاردانی", 0.10], ["کارشناسی", 0.38], ["کارشناسی ارشد", 0.22], ["دکتری", 0.04]]}
+        - {default: true, dist: categorical, choices: [["سیکل و کمتر", 0.12], ["دیپلم", 0.32], ["کاردانی", 0.12], ["کارشناسی", 0.28], ["کارشناسی ارشد", 0.13], ["دکتری", 0.03]]}
+    - name: employment
+      dist: conditional
+      cases:
+        - {when: "gender == 'مرد'", dist: categorical, choices: [["شاغل هستم", 0.92], ["شاغل نیستم", 0.08]]}
+        - {when: "education == 'کارشناسی' or education == 'کارشناسی ارشد' or education == 'دکتری'", dist: categorical, choices: [["شاغل هستم", 0.58], ["شاغل نیستم", 0.42]]}
+        - {default: true, dist: categorical, choices: [["شاغل هستم", 0.28], ["شاغل نیستم", 0.72]]}
+    # Persona text only; the form asks neither the field of work nor the city.
+    - name: work_field
+      dist: conditional
+      cases:
+        - {when: "employment == 'شاغل نیستم' and gender == 'زن'", dist: constant, value: "خانه‌دار"}
+        - {when: "employment == 'شاغل نیستم'", dist: constant, value: "فعلاً بیکار و دنبال کار"}
+        - {when: "education == 'کارشناسی ارشد' or education == 'دکتری'", dist: categorical, choices: [["کارشناس شرکت خصوصی", 0.3], ["کارمند اداره‌ی دولتی", 0.2], ["مهندس", 0.2], ["مدرس یا معلم", 0.15], ["درمان و بهداشت", 0.15]]}
+        - {when: "education == 'کارشناسی' or education == 'کاردانی'", dist: categorical, choices: [["کارمند اداره‌ی دولتی", 0.2], ["حسابداری و مالی", 0.2], ["فروش و بازاریابی", 0.2], ["معلم", 0.1], ["کار فنی", 0.15], ["کار آزاد", 0.15]]}
+        - {when: "gender == 'زن'", dist: categorical, choices: [["آرایشگر", 0.3], ["فروشنده", 0.3], ["خیاطی و کار در خانه", 0.4]]}
+        - {default: true, dist: categorical, choices: [["مغازه‌دار", 0.25], ["راننده", 0.25], ["کارگر فنی", 0.3], ["تعمیرکار", 0.2]]}
+    - {name: city_type, dist: categorical, choices: [["تهران", 0.35], ["مرکز استان", 0.40], ["شهر کوچک", 0.25]]}
+    - name: online_hours
+      dist: conditional
+      cases:
+        - {when: "age < 36", dist: categorical, choices: [["کمتر از یک ساعت", 0.03], ["یک تا دو ساعت", 0.17], ["دو تا چهار ساعت", 0.40], ["چهار تا شش ساعت", 0.27], ["شش ساعت یا بیشتر", 0.13]]}
+        - {default: true, dist: categorical, choices: [["کمتر از یک ساعت", 0.12], ["یک تا دو ساعت", 0.33], ["دو تا چهار ساعت", 0.35], ["چهار تا شش ساعت", 0.14], ["شش ساعت یا بیشتر", 0.06]]}
+
+scales:
+  - {name: agree6, match: {options_include_all: ["خیلی موافقم", "خیلی مخالفم"]}, coding: high_first}
+  - {name: consensus6, match: {options_include_any: ["همیشه موافقیم"]}, coding: high_first}
+  # Conflict questions: «همیشه» first is the worst end, so low_first = harmony.
+  - {name: conflict6, match: {options_equal: ["همیشه", "بیشتر وقت ها", "اغلب", "گاهی", "به ندرت", "هرگز"]}, coding: low_first}
+  - {name: joint5, match: {options_include_any: ["تقریبا هرروز"]}, coding: low_first}
+  - {name: joint6, match: {options_include_all: ["بیشتر اوقات", "تقریبا همیشه"]}, coding: low_first}
+  - {name: agree7, match: {options_include_all: ["نظری ندارم", "تا حدی مخالفم"]}, coding: low_first}
+  - {name: rating7, match: {options_equal: ["۱", "۲", "۳", "۴", "۵", "۶", "۷"]}, coding: low_first}
+
+constructs:
+  - {key: emp_recognition, label: "تشخیص احساس دیگران در فضای آنلاین", traits: [emp_cognitive], match: {question_id_in: ["59700157", "59700168", "59700171", "59700175", "59700183", "59700288"]}}
+  - {key: emp_perspective, label: "دیدن ماجرا از نگاه دیگران در فضای آنلاین", traits: [emp_cognitive], match: {question_id_in: ["59700163", "59700166", "59700172", "59700178", "59700181", "59700287"]}}
+  - {key: emp_concern, label: "دلسوزی برای دیگران در فضای آنلاین", traits: [emp_concern], match: {question_id_in: ["59700158", "59700164", "59700173", "59700179", "59700286", "59700292"]}}
+  - {key: emp_anger, label: "خشم به خاطر آسیب دیدن دیگران در فضای آنلاین", traits: [emp_concern], match: {question_id_in: ["59700159", "59700165", "59700176", "59700182", "59700290", "59700291"]}}
+  - {key: emp_contagion, label: "هم‌حسی با احساس دیگران در فضای آنلاین", traits: [emp_concern], match: {question_id_in: ["59700160", "59700161", "59700167", "59700170", "59700185", "59700289"]}}
+  - {key: emp_distress, label: "دلواپسی و اضطراب از رنج دیگران در فضای آنلاین", traits: [emp_distress], match: {question_id_in: ["59700162", "59700169", "59700174", "59700177", "59700180", "59700184"]}}
+  - {key: rdas_consensus, label: "توافق با همسر", traits: [consensus], match: {question_id_in: ["59701320", "59701321", "59701322", "59701323", "59701324", "59701325"]}}
+  - {key: rdas_harmony, label: "مشاجره، پشیمانی و فکر جدایی", traits: [harmony], match: {question_id_in: ["59701326", "59701327", "59701328", "59701329"]}}
+  - {key: rdas_cohesion, label: "فعالیت و گفت‌وگوی مشترک", traits: [cohesion], match: {question_id_in: ["59701330", "59701331", "59701332", "59701333"]}}
+  - {key: rm_acceptance, label: "پذیرش همسر بدون قضاوت", traits: [rm_acceptance], match: {question_id_in: ["59704430", "59704431", "59704432", "59704433", "59704445", "59704447", "59704448", "59704449"]}}
+  - key: rm_presence
+    label: "حضور در لحظه با همسر"
+    traits: [rm_presence]
+    match: {question_id_in: ["59704434", "59704435", "59704436", "59704437", "59704438", "59704439", "59704440", "59704441", "59704442", "59704443", "59704444", "59704446"]}
+    reverse_when: {question_id_in: ["59704436"]}
+  - key: rm_nonreactivity
+    label: "رها کردن هیجان‌های منفی در رابطه"
+    traits: [rm_nonreactivity]
+    match: {question_id_in: ["59704450", "59704451", "59704452", "59704453"]}
+    reverse_when: {question_id_in: ["59704450", "59704451", "59704453"]}
+  - key: rm_awareness
+    label: "آگاهی از احساس خود و همسر"
+    traits: [rm_awareness]
+    match: {question_id_in: ["59704454", "59704455", "59704456", "59704457", "59704458", "59704459", "59704516"]}
+    reverse_when: {question_id_in: ["59704458"]}
+  - {key: prqc_closeness, label: "رضایت، صمیمیت و عشق", traits: [closeness], match: {question_id_in: ["59706757", "59706763", "59706769", "59706759", "59706765", "59706771", "59706762", "59706768", "59706774"]}}
+  - {key: prqc_trust_commitment, label: "اعتماد و تعهد", traits: [trust_commitment], match: {question_id_in: ["59706758", "59706764", "59706770", "59706760", "59706766", "59706772"]}}
+  - {key: prqc_passion, label: "شور و اشتیاق", traits: [passion], match: {question_id_in: ["59706761", "59706767", "59706773"]}}
+
+static_answers:
+  - {name: gender, match: {question_id: "59697325"}, value: "{{ persona.demographics.gender }}", exclude_from_psychometrics: true}
+  - name: age
+    match: {question_id: "59697326"}
+    exclude_from_psychometrics: true
+    value: "{% set a = persona.demographics.age %}{{ '۱۸ تا ۲۳' if a <= 23 else '۲۴ تا ۲۹' if a <= 29 else '۳۰ تا ۳۵' if a <= 35 else '۳۶ تا ۴۰' if a <= 40 else '۴۱ تا ۵۰' if a <= 50 else 'بالای ۵۰ سال' }}"
+  - {name: education, match: {question_id: "59697327"}, value: "{{ persona.demographics.education }}", exclude_from_psychometrics: true}
+  - {name: employment, match: {question_id: "59697328"}, value: "{{ persona.demographics.employment }}", exclude_from_psychometrics: true}
+  - name: years_married
+    match: {question_id: "59768379"}
+    exclude_from_psychometrics: true
+    value: "{% set y = persona.demographics.years_married %}{{ '۱ تا ۲ سال' if y < 2 else '۲ تا۳ سال' if y < 3 else '۳ تا ۴ سال' if y < 4 else '۴ تا ۵ سال' if y < 5 else '۵ تا ۷ سال' if y < 7 else '۷ تا ۱۰ سال' if y < 10 else '۱۰ سال تا ۱۵ سال' if y < 15 else '۱۵ تا ۲۰ سال' if y < 20 else '۲۰ سال یا بیشتر' }}"
+  - {name: children, match: {question_id: "59697330"}, value: "{{ persona.demographics.children }}", exclude_from_psychometrics: true}
+  - {name: online_hours, match: {question_id: "59768929"}, value: "{{ persona.demographics.online_hours }}", exclude_from_psychometrics: true}
+
+skip: []
+
+answering:
+  chunk_by: construct
+  shuffle_within_chunk: true
+  temperature: {min: 0.55, max: 0.85}
+  fuzzy: {algorithm: ratio, min_score: 86}
+  completeness: {min_ratio: 1.0, denominator: answerable, max_retries: 8, retry_scope: failed_constructs_only}
+  item_noise: {p: 0.15}
