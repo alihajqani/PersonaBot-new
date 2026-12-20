@@ -10,6 +10,11 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
 
 ### Added
 
+- **`scripts/submit_window.py`**: submit queued answer sets between two clock
+  times, at random gaps, a few at a time, for one form or several; usable under
+  `systemd-run --on-calendar` for daily runs. README: «Operating it by hand»
+  and «Submitting inside a time window». Design:
+  `docs/specs/2026-12-20-submit-window-design.md`.
 - **`form.provider: formafzar`** for «classic» forms on formafzar.com: the
   schema is read from the form's own definition (nothing is typed to extract
   it) and submission fills the rendered page, confirming from the server's

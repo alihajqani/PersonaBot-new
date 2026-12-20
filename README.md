@@ -16,6 +16,7 @@ code never changes between forms.
 
 ## Contents
 
+* [Operating it by hand](#operating-it-by-hand) — start here
 1. [How it works](#1-how-it-works)
 2. [Installation](#2-installation)
 3. [Configuration (`.env`)](#3-configuration-env)
@@ -36,6 +37,29 @@ code never changes between forms.
 18. [Responsible use](#18-responsible-use)
 
 ---
+
+## Operating it by hand
+
+The whole path, from an empty checkout to submitted responses. No AI assistant
+is needed; phases 2 and 3 do call an LLM API, so you need a key for one
+([§3](#3-configuration-env)). Replace `job_stress_fa` with your survey id.
+
+| # | Do | Command | Details |
+|---|---|---|---|
+| 1 | Install (downloads Python packages and Chromium) | `make install` | [§2](#2-installation) |
+| 2 | Add your API key, then test it | `cp .env.example .env`, edit, `make check-keys LIVE=1` | [§3](#3-configuration-env) |
+| 3 | Create the survey folder | `make new-survey NAME=job_stress_fa` | [§7](#7-adding-a-new-questionnaire) |
+| 4 | Put the form URL in `survey.yaml`, then read the form | `make schema SURVEY=job_stress_fa` | [§7](#7-adding-a-new-questionnaire), [§11](#11-providers) |
+| 5 | **Write the population, scales and constructs** (the manual part) | `make inspect SURVEY=job_stress_fa ARGS="--full --ids"` | [§9](#9-surveyyaml-reference) |
+| 6 | Check it | `make validate SURVEY=job_stress_fa` | [§7](#7-adding-a-new-questionnaire) |
+| 7 | Try three respondents and read them | `make run-all SURVEY=job_stress_fa PHASES=2,3 NUM_PERSONAS=3` | [§15](#15-checking-quality-before-submitting) |
+| 8 | Generate the rest, check quality | `make run-all … NUM_PERSONAS=100`, `make analyze SURVEY=job_stress_fa` | [§15](#15-checking-quality-before-submitting) |
+| 9 | Submit **one** and watch the browser | `HEADLESS_MODE=False make submit SURVEY=job_stress_fa LIMIT=1` | [§5](#watching-the-form-being-filled) |
+| 10 | Submit the rest between two clock times | `python3 scripts/submit_window.py job_stress_fa --start 13:00 --end 16:00` | [§5](#submitting-inside-a-time-window) |
+| 11 | See where everything is | `make status SURVEY=job_stress_fa` | [§14](#14-outputs-and-file-formats) |
+
+Phases 1–3 submit nothing. **Phase 4 (`make submit`, `submit_window.py`) sends
+real responses and has no dry run**; read [§18](#18-responsible-use) first.
 
 ## 1. How it works
 
@@ -206,6 +230,122 @@ make loop PHASES=3,4 RUN_COUNT=10 DELAY_SECONDS=120
 * **`make loop`** stops at the first failing run.
 
 After a run, `make status` shows where everything is ([§14](#14-outputs-and-file-formats)).
+
+### Watching the form being filled
+
+To look at the form itself without sending anything, open its URL (`form.url`
+in `survey.yaml`) in your own browser.
+
+To watch the program fill it, run one submission with the browser visible:
+
+```bash
+HEADLESS_MODE=False make submit SURVEY=job_stress_fa LIMIT=1
+```
+
+This **really submits** the oldest queued answer set. Do not close the window.
+With `form.pacing` set it takes as long as the drawn duration. It needs a
+desktop session.
+
+### Submitting inside a time window
+
+`scripts/submit_window.py` sends queued answer sets between two clock times,
+one response per start, at random gaps. It uses the standard library only, so
+the system `python3` runs it. Linux and macOS.
+
+```bash
+python3 scripts/submit_window.py job_stress_fa --start 13:00 --end 16:00 --timezone Asia/Tehran
+```
+
+Several forms can share one run; the form of each start is drawn at random. A
+form is a survey id of this checkout, or the path of a client worktree
+([§8](#8-working-on-several-clients-at-once)):
+
+```bash
+python3 scripts/submit_window.py job_stress_fa burnout_fa --end 18:00
+python3 scripts/submit_window.py /path/to/clients/acme/job_stress_fa --end 18:00
+```
+
+#### Parameters
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--end HH:MM` | required | End of the window, today. No start later than `--end` minus the margin |
+| `--start HH:MM` | now | First start |
+| `--timezone ZONE` | the machine's | Zone of `--start` and `--end`, e.g. `Asia/Tehran` |
+| `--max-running N` | `4` | Responses being filled at once |
+| `--margin-minutes M` | `18` | Set it a little above the upper value of `form.pacing.duration_minutes` |
+| `--output-dir DIR` | `output` | Where `<survey>/answers/` is read from. It overrides `OUTPUT_DIR` in `.env` |
+| `--headed` | off | Show the browser windows |
+| `--recover` | off | First return `inprogress/` items to the queue (see *After a crash*) |
+
+Set elsewhere:
+
+| What | Where |
+|---|---|
+| How long one response takes | `form.pacing.duration_minutes` in `surveys/<id>/survey.yaml` ([§9](#9-surveyyaml-reference)) |
+| Gaps between starts | `GAP_MIX` at the top of the script: 12 % of gaps 0.6–1.6 min, 70 % 1.8–6.5 min, 18 % 6.5–13 min (mean about 4.8 min) |
+| Failures that stop a form | `FAILURES_TO_PAUSE` in the script (3 in a row) |
+
+The average number of forms open at once is about *response length ÷ mean gap*:
+13.5 min ÷ 4.8 min ≈ 2.8. Raising `--max-running` above that changes little;
+to send faster, shorten the gaps in `GAP_MIX`.
+
+The window has to start and end on the same day. The script replaces
+`CONCURRENT_SUBMISSIONS`, `SUBMISSION_DELAY_SECONDS` and `HEADLESS_MODE` from
+`.env`, and drops `http_proxy`-style variables from the environment.
+
+#### In the background, once or every day
+
+With systemd (Linux desktop), from the checkout:
+
+```bash
+# once, from now on; survives closing the terminal
+systemd-run --user --collect --unit personabot-today \
+  systemd-inhibit --what=idle:sleep:handle-lid-switch \
+  python3 "$PWD/scripts/submit_window.py" job_stress_fa \
+  --timezone Asia/Tehran --start 13:00 --end 16:00
+
+# every day: the timer fires 5 minutes before --start
+systemd-run --user --collect --unit personabot-daily \
+  --on-calendar="*-*-* 12:55:00 Asia/Tehran" \
+  systemd-inhibit --what=idle:sleep:handle-lid-switch \
+  python3 "$PWD/scripts/submit_window.py" job_stress_fa \
+  --timezone Asia/Tehran --start 13:00 --end 16:00
+```
+
+* A worktree path must be absolute here: the unit does not start in your folder.
+* A timer made this way is gone after a reboot or logout, and it does not wake a
+  suspended machine. Create it again after either.
+* A daily run only sends what is queued. It generates nothing.
+
+| Do | Command |
+|---|---|
+| Follow the log | `tail -f output/submit_window.log` |
+| See the next daily run | `systemctl --user list-timers` |
+| Stop: no new starts, running ones finish | `touch output/STOP` (delete the file before the next run; daily runs refuse to start while it exists) |
+| Cancel the daily timer | `systemctl --user stop personabot-daily.timer` |
+| Kill at once (cuts responses in half) | `systemctl --user stop personabot-today` |
+
+In a terminal, Ctrl+C does the same as the `STOP` file. With `--output-dir`, the
+log and the `STOP` file are in that folder instead.
+
+#### Results, and after a crash
+
+Each response ends as one of:
+
+* **ok** — the platform confirmed it; the file is in `answers/done/`.
+* **uncertain** — it may have reached the platform. The file is in
+  `answers/uncertain/` and is not sent again. Compare the survey's own response
+  list before you move it back.
+* **failed** — see the log named on the same line (`output/<id>/submit_logs/`)
+  and `output/<id>/receipts/`.
+
+A killed run leaves files in `answers/inprogress/`. They are not resent unless
+you ask (`--recover`, or `make recover` with nothing else running), because some
+may already have arrived: check the response list first.
+
+Only one `submit_window.py` can use a queue at a time. Do not run `make submit`
+or `make recover` on the same queue while it is running.
 
 ## 6. Command reference
 
@@ -894,6 +1034,9 @@ output/<id>/
   answers/<uuid>.json                ready to submit (same file name as its persona)
   answers/inprogress/                claimed by a running phase 4
   answers/done/                      submitted
+  answers/uncertain/                 may have been sent; check by hand before resending
+  submissions.csv                    one row per confirmed response
+  submit_logs/<time>-<n>.log         one log per start of submit_window.py
   receipts/<time>_<label>.png|.html  screenshot + page of every failed submission
   voice_texts/<id>.txt               transcripts (name from transcripts.dir)
   validation_report.json             from `analyze`
