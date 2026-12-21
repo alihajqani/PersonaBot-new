@@ -16,6 +16,9 @@ log = get_logger(__name__)
 
 _ITEM = "div[role='listitem']"
 _RADIO = "div[role='radio']"
+_CHECKBOX = "div[role='checkbox']"
+# Between the choices of one checkbox answer, as in the other providers.
+_MULTI_SEPARATOR = "|"
 _NEXT = "div[jsname='OCpkoe']"
 _SUBMIT = "div[jsname='M2UYVd']"
 _SUCCESS = "div.vHW8K"
@@ -138,19 +141,43 @@ def _radio_by_value(value: str) -> str:
     return f'{_RADIO}[data-value="{escaped}"]'
 
 
-async def _find_radio(block: Any, value: str) -> Any | None:
-    """The radio in ``block`` standing for ``value``, or None."""
-    exact = block.locator(_radio_by_value(value)).first
+def _choice_by_value(selector: str, value: str) -> str:
+    """``selector`` restricted to the control carrying ``value``. See `_radio_by_value`."""
+    return _radio_by_value(value).replace(_RADIO, selector, 1)
+
+
+async def _choice_label(control: Any) -> str:
+    """The text a choice control stands for, wherever Google put it.
+
+    Radios carry it in ``data-value``; checkbox controls are not guaranteed
+    the same attribute on every render, so fall back to ``aria-label`` and
+    finally to the control's own text.
+    """
+    for attribute in ("data-value", "aria-label"):
+        value = await control.get_attribute(attribute)
+        if value and value.strip():
+            return value.strip()
+    return (await control.inner_text()).strip()
+
+
+async def _find_choice(block: Any, value: str, selector: str) -> Any | None:
+    """The choice control in ``block`` standing for ``value``, or None."""
+    exact = block.locator(_choice_by_value(selector, value)).first
     if await exact.count():
         return exact
 
     # Second chance for answers whose letters differ only by code point, e.g.
     # Arabic vs Persian yeh — the same fold Phase 3 validation applies.
     wanted = normalize_for_match(value)
-    for radio in await block.locator(_RADIO).all():
-        if normalize_for_match(await radio.get_attribute("data-value") or "") == wanted:
-            return radio
+    for control in await block.locator(selector).all():
+        if normalize_for_match(await _choice_label(control)) == wanted:
+            return control
     return None
+
+
+async def _find_radio(block: Any, value: str) -> Any | None:
+    """The radio in ``block`` standing for ``value``, or None."""
+    return await _find_choice(block, value, _RADIO)
 
 
 async def _answered(page: Any, expected: list[str]) -> dict[str, bool]:
@@ -296,8 +323,23 @@ class GoogleFormsExtractor(SchemaExtractor):
                 if value:
                     options.append(Option(text=value, value=value))
 
+            checkbox_options: list[Option] = []
+            if not options:
+                # A checkbox question has no radios, so the radio-only read
+                # above typed it UNKNOWN with no options: no answer was ever
+                # generated for it and nothing complained. The placeholder
+                # filler already knew these controls exist; extraction and
+                # submission now read and tick them too.
+                for item in await block.locator(_CHECKBOX).all():
+                    label = await _choice_label(item)
+                    if label:
+                        checkbox_options.append(Option(text=label, value=label))
+
             if options:
                 question_type = QuestionType.RADIO
+            elif checkbox_options:
+                question_type = QuestionType.CHECKBOX
+                options = checkbox_options
             elif await block.locator("textarea").count():
                 question_type = QuestionType.TEXT
             elif await block.locator("input[type='text']").count():
@@ -418,7 +460,10 @@ class GoogleFormsSubmitter(FormSubmitter):
                 continue
             question_id = _entry_id(await container.get_attribute("data-params"))
             value = answers.get(question_id or "")
-            if question_id is None or value is None:
+            if question_id is None:
+                continue
+            if value is None:
+                log.warning("No answer for question %s; leaving it blank.", question_id)
                 continue
 
             try:
@@ -431,10 +476,39 @@ class GoogleFormsSubmitter(FormSubmitter):
                     attempted.append(question_id)
                     continue
 
+                if await block.locator(_CHECKBOX).count():
+                    # Tick every named choice. A box already ticked is left
+                    # alone — a second click would clear it.
+                    ticked = 0
+                    for part in value.split(_MULTI_SEPARATOR):
+                        part = part.strip()
+                        if not part:
+                            continue
+                        target = await _find_choice(block, part, _CHECKBOX)
+                        if target is None:
+                            log.warning(
+                                "No option matching %r for %s.", part, question_id)
+                            continue
+                        ticked += 1
+                        if await target.get_attribute("aria-checked") == "true":
+                            continue
+                        await _click(target, scripted=scripted)
+                    if ticked:
+                        attempted.append(question_id)
+                    continue
+
                 field = block.locator("input[type='text'], textarea").first
                 if await field.count():
                     await _fill(field, value, scripted=scripted)
                     attempted.append(question_id)
+                else:
+                    # A dropdown, a grid row, ...: a control this provider
+                    # cannot fill. It used to fall through here in silence
+                    # and be submitted blank.
+                    log.warning(
+                        "%s has a control this provider cannot fill; "
+                        "leaving it blank.", question_id,
+                    )
             except PlaywrightError as exc:
                 log.warning("Could not fill %s: %s", question_id, exc)
 

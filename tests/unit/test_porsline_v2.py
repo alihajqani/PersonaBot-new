@@ -293,3 +293,289 @@ async def test_finish_clicks_send_even_when_thanks_text_is_showing(dom):
     await submitter._finish(page)
     assert await page.evaluate("window.sendClicks") == 1
     assert await submitter.detect_success(page) is True
+
+
+def test_an_unsupported_type_is_recorded_unknown_not_dropped():
+    """Dropping it removed the question from the schema: no answer was
+    generated, validation had nothing to flag, and the live form was
+    submitted with the question blank. UNKNOWN forces the spec to bind
+    it or skip it explicitly."""
+    schema = questions_from_definition(
+        definition({"id": 11, "type": 99, "title": "سؤال ناشناخته"})
+    )
+
+    assert [q.question_id for q in schema] == ["11"]
+    assert schema[0].type is QuestionType.UNKNOWN
+
+
+class _FakeCell:
+    def __init__(self, page: "_FakeChoicePage", index: int = 0) -> None:
+        self.page, self.index = page, index
+
+    @property
+    def first(self) -> "_FakeCell":
+        return self
+
+    async def dispatch_event(self, _event: str, **_kwargs) -> None:
+        self.page.clicks += 1
+        self.page.indexes.append(self.index)
+        if self.page.clicks > self.page.drop_first:
+            self.page.state["questions"][0]["answered"] = True
+
+
+class _FakeChoicePage:
+    """Tagger state plus a radio whose first `drop_first` clicks are dropped."""
+
+    def __init__(self, drop_first: int = 0, options: list[str] | None = None) -> None:
+        self.drop_first = drop_first
+        self.clicks = 0
+        self.indexes: list[int] = []
+        options = options or ["الف", "ب"]
+        self.state = {
+            "signature": "7",
+            "questions": [{
+                "id": "7", "kind": "choice", "options": options,
+                "multi": False, "checked": [False] * len(options), "answered": False,
+            }],
+            "hasStart": False, "hasSend": False, "hasConfirm": False,
+            "nextEnabled": True,
+        }
+
+    async def evaluate(self, _script, *_args):
+        return self.state
+
+    async def wait_for_timeout(self, _ms) -> None:
+        return None
+
+    def locator(self, selector: str) -> _FakeCell:
+        import re
+
+        match = re.search(r'\[data-pb-i="(\d+)"\]', selector)
+        return _FakeCell(self, int(match.group(1)) if match else 0)
+
+
+@pytest.mark.asyncio
+async def test_a_dropped_choice_click_is_clicked_again():
+    """`dispatch_event` returning without error never proved the radio
+    registered; «بعدی» then paged past it and the required question was
+    sent blank."""
+    page = _FakeChoicePage(drop_first=1)
+
+    filled = await _submitter().fill_page(page, {"7": "ب"})
+
+    assert filled == 1
+    assert page.clicks == 2
+
+
+@pytest.mark.asyncio
+async def test_an_unregistered_choice_click_is_not_counted_as_filled():
+    page = _FakeChoicePage(drop_first=10)
+
+    filled = await _submitter().fill_page(page, {"7": "ب"})
+
+    assert filled == 0
+    assert page.clicks == 2
+
+
+@pytest.mark.asyncio
+async def test_a_numeric_rating_answer_clicks_its_digit_option():
+    """The digital_empathy_marital_fa regression: options «۱»..«۷» reached the
+    matcher as '' (the tagger stripped the digit), so all 18 rating items were
+    submitted blank on every run."""
+    page = _FakeChoicePage(options=["۱", "۲", "۳", "۴", "۵", "۶", "۷"])
+
+    filled = await _submitter().fill_page(page, {"7": "۵"})
+
+    assert filled == 1
+    assert page.indexes == [4]
+
+
+def test_match_choice_index_tiers() -> None:
+    match = PorslineV2Submitter._match_choice_index
+    # Purely numeric and band labels match exactly, digits intact.
+    assert match("5", ["1", "2", "3", "4", "5", "6", "7"]) == 4
+    assert match("18 تا 23", ["18 تا 23", "24 تا 29"]) == 0
+    # A rendered choice number on either side is stripped for one tier.
+    assert match("موافقم", ["1 موافقم", "2 مخالفم"]) == 0
+    assert match("موافقم", ["1. موافقم", "2. مخالفم"]) == 0
+    assert match("1 موافقم", ["موافقم", "مخالفم"]) == 0
+    # Nothing plausible: no match rather than a guess.
+    assert match("تلویزیون", ["الف", "ب"]) is None
+
+
+def _radio_page(qid: str, labels: list[str]) -> str:
+    choices = "".join(
+        f'<div role="radio" aria-checked="false">'
+        f'<span class="choice_label_x">{label}</span></div>'
+        for label in labels
+    )
+    return f'<div><label for="question-{qid}">سؤال</label>{choices}</div>'
+
+
+@pytest.mark.asyncio
+async def test_tagger_keeps_numeric_and_band_labels_intact(dom):
+    """Stripping every leading digit turned «۵» into '' and «۱۸ تا ۲۳» into
+    «تا ۲۳»: the first could never match, the second only below the fuzzy bar."""
+    page = await dom(_radio_page("8", ["۱", "۲", "۳", "۴", "۵", "۶", "۷"]))
+    (entry,) = (await porsline_v2._read_state(page))["questions"]
+    assert entry["options"] == ["۱", "۲", "۳", "۴", "۵", "۶", "۷"]
+
+    page = await dom(_radio_page("9", ["۱۸ تا ۲۳", "۲۴ تا ۲۹", "بالای ۵۰ سال"]))
+    (entry,) = (await porsline_v2._read_state(page))["questions"]
+    assert entry["options"] == ["۱۸ تا ۲۳", "۲۴ تا ۲۹", "بالای ۵۰ سال"]
+
+
+@pytest.mark.asyncio
+async def test_tagger_still_strips_a_real_choice_number(dom):
+    page = await dom(_radio_page("10", ["۱. موافقم", "۲. مخالفم"]))
+    (entry,) = (await porsline_v2._read_state(page))["questions"]
+    assert entry["options"] == ["موافقم", "مخالفم"]
+
+    page = await dom(_radio_page("11", ["1 موافقم", "2 مخالفم"]))
+    (entry,) = (await porsline_v2._read_state(page))["questions"]
+    assert entry["options"] == ["موافقم", "مخالفم"]
+
+
+class _PagingRadio:
+    def __init__(self, page: "_PagingPage") -> None:
+        self.page = page
+
+    @property
+    def first(self) -> "_PagingRadio":
+        return self
+
+    async def dispatch_event(self, _event: str, **_kwargs) -> None:
+        self.page.answered = True
+        if self.page.auto_advance:
+            self.page._turn()
+
+
+class _PagingButton:
+    def __init__(self, page: "_PagingPage") -> None:
+        self.page = page
+
+    @property
+    def first(self) -> "_PagingButton":
+        return self
+
+    async def click(self, **_kwargs) -> None:
+        self.page.next_clicks += 1
+        if self.page.button_turns:
+            self.page._turn()
+
+
+class _PagingPage:
+    """One-question pages in tagger-state shape, question ids 7, 8, 9, …
+
+    With `auto_advance` a selection turns the page unaided — the setting
+    digital_empathy_marital_fa runs with, where the extra «بعدی» click used
+    to skip the question the form had just shown, leaving every other
+    question blank. `flip_after_evaluates` turns the page late, after the
+    change-wait has already given up.
+    """
+
+    def __init__(
+        self,
+        *,
+        auto_advance: bool = False,
+        button_turns: bool = True,
+        flip_after_evaluates: int | None = None,
+    ) -> None:
+        self.auto_advance = auto_advance
+        self.button_turns = button_turns
+        self.flip_after_evaluates = flip_after_evaluates
+        self.evaluates = 0
+        self.next_clicks = 0
+        self._flipped = False
+        self.qid = "7"
+        self.answered = False
+
+    def _turn(self) -> None:
+        self.qid = str(int(self.qid) + 1)
+        self.answered = False
+
+    def _state(self) -> dict:
+        return {
+            "signature": self.qid,
+            "questions": [{
+                "id": self.qid, "kind": "choice", "options": ["الف", "ب"],
+                "multi": False, "checked": [False, False],
+                "answered": self.answered,
+            }],
+            "hasStart": False, "hasSend": False, "hasConfirm": False,
+            "nextEnabled": True,
+        }
+
+    async def evaluate(self, _script, *_args):
+        self.evaluates += 1
+        if (
+            self.flip_after_evaluates is not None
+            and not self._flipped
+            and self.evaluates > self.flip_after_evaluates
+        ):
+            self._flipped = True
+            self._turn()
+        return self._state()
+
+    async def wait_for_timeout(self, _ms) -> None:
+        return None
+
+    def locator(self, selector: str):
+        if "data-pb-i" in selector:
+            return _PagingRadio(self)
+        return _PagingButton(self)
+
+
+@pytest.mark.asyncio
+async def test_an_auto_advancing_form_is_not_paged_past_its_next_question():
+    page = _PagingPage(auto_advance=True)
+    submitter = _submitter()
+
+    assert await submitter.fill_page(page, {"7": "ب", "8": "الف"}) == 1
+    assert await submitter.advance(page) is True
+    # No «بعدی» click: it would land on question 8, the page the form has
+    # just turned to, and skip it unanswered.
+    assert page.next_clicks == 0
+    # The walk carries on by filling the page already showing.
+    assert await submitter.fill_page(page, {"8": "الف"}) == 1
+    assert await submitter.advance(page) is True
+    assert page.next_clicks == 0
+
+
+@pytest.mark.asyncio
+async def test_a_page_that_stays_put_is_still_paged_with_next():
+    page = _PagingPage()
+    submitter = _submitter()
+
+    assert await submitter.fill_page(page, {"7": "ب"}) == 1
+    assert await submitter.advance(page) is True
+    assert page.next_clicks == 1
+
+
+@pytest.mark.asyncio
+async def test_a_late_page_turn_is_not_clicked_over():
+    """A «بعدی» click whose turn outlives the change-wait must not be
+    repeated on the page it landed on. 40 polls is
+    `_CHANGE_TIMEOUT_MS // _POLL_MS`; the turn lands on the 41st read,
+    which is the retry guard's."""
+    page = _PagingPage(button_turns=False, flip_after_evaluates=40)
+
+    moved = await _submitter()._click_and_settle(page, "next", "7")
+
+    assert moved is True
+    assert page.next_clicks == 1
+
+
+@pytest.mark.asyncio
+async def test_the_fill_probe_waits_for_the_question_set_to_settle():
+    """Probing mid-turn tags a mix of the old and new pages; clicks against
+    that transient DOM are lost while still looking registered, and the
+    loss surfaces only at the platform's review screen (۹۸٪ answered).
+    The probe now reads until two consecutive signatures agree."""
+    page = _PagingPage(flip_after_evaluates=1)
+
+    state = await porsline_v2._read_state_settled(page)
+
+    assert state["signature"] == "8"
+    # Read 1 (old page), read 2 (turned), read 3 (agrees with 2).
+    assert page.evaluates == 3

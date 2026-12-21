@@ -96,6 +96,31 @@ class TestAnswerMatching:
         result = validator.validate_chunk({"q1": "  همیشه  "}, [question])
         assert result.answers["q1"] in question.option_values
 
+    def test_a_checkbox_answer_is_matched_part_by_part(self, validator):
+        """«A | B» names two options; judged as one it matches nothing and the
+        whole persona then fails the completeness gate, so no answer file is
+        ever written for a construct holding a multiple-choice question."""
+        multi = Question(
+            question_id="q9",
+            question_text="منابع اطلاعات",
+            type=QuestionType.CHECKBOX,
+            options=tuple(Option(text=v, value=v) for v in ["اینترنت", "پزشک", "خانواده"]),
+        )
+        result = validator.validate_chunk({"q9": "پزشک | اینترنت"}, [multi])
+        assert result.answers == {"q9": "پزشک | اینترنت"}
+        assert not result.discarded
+
+    def test_a_checkbox_answer_with_an_unknown_part_is_discarded(self, validator):
+        multi = Question(
+            question_id="q9",
+            question_text="منابع اطلاعات",
+            type=QuestionType.CHECKBOX,
+            options=tuple(Option(text=v, value=v) for v in ["اینترنت", "پزشک"]),
+        )
+        result = validator.validate_chunk({"q9": "اینترنت | تلویزیون"}, [multi])
+        assert result.answers == {}
+        assert "q9" in result.discarded
+
 
 class TestChunkBookkeeping:
     def test_captures_reasoning_instead_of_dropping_it(self, validator, question):

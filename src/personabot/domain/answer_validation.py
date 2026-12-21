@@ -24,7 +24,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Sequence
 
-from personabot.domain.models import Question
+from personabot.domain.models import Question, QuestionType
 from personabot.domain.text import normalize
 from personabot.logging_setup import get_logger
 from personabot.survey.spec import AnsweringSpec
@@ -120,6 +120,30 @@ class AnswerValidator:
         for option in question.option_values:
             if self.normalize(option) == candidate:
                 return option
+
+        # A CHECKBOX answer names several options, joined with " | " (the
+        # form submitters split on the same separator). Judged as one option
+        # it matches nothing, was discarded as unanswerable, and the persona
+        # then failed the completeness gate — so every multi-select question
+        # in a construct made its whole answer set unsubmittable. Each part
+        # must resolve on its own; the stored answer keeps the schema's own
+        # canonical strings, joined the way the submitters expect.
+        if question.type is QuestionType.CHECKBOX and "|" in candidate:
+            parts = [part.strip() for part in candidate.split("|") if part.strip()]
+            matched: list[str] = []
+            for part in parts:
+                resolved = next(
+                    (option for option in question.option_values
+                     if self.normalize(option) == part),
+                    None,
+                )
+                if resolved is None:
+                    break
+                if resolved not in matched:
+                    matched.append(resolved)
+            else:
+                if matched:
+                    return " | ".join(matched)
 
         best_option: str | None = None
         best_score = self._fuzzy.min_score - 1

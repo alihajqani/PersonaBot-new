@@ -105,6 +105,73 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
   command-line variables, so SURVEY reached the test run and selected the
   client's survey in tests asserting that nothing is selected. Tests now clear
   every Settings variable from the environment, as they already ignored `.env`.
+- **Phase 3: a `CHECKBOX` answer was judged as one option.** «A | B» matched
+  no single option, was discarded, and the persona failed the completeness
+  gate — so a construct holding a multiple-choice question produced no answer
+  file at all. Each part is now matched on its own and stored joined with
+  ` | `, as the submitters expect.
+- **`google_forms`: checkbox questions were never extracted or filled.**
+  Extraction read radios only, so a checkbox item became `UNKNOWN` with no
+  options (no answer generated, nothing warned); the submitter likewise
+  handled only radios and text. Checkbox options are now read (from
+  `data-value`, `aria-label`, or the control's text) and each part of an
+  `"A | B"` answer is ticked once; a control of any other kind is warned
+  about instead of falling through silently.
+- **`porsa`: `multipleChoice` / matrix-multiple questions were sent blank.**
+  Extraction typed them `CHECKBOX`, but the submitter matched the whole
+  `"A | B"` answer against single options. It now ticks every named part
+  (never re-clicking a box the probe shows ticked — a second click clears
+  it), and the probe reports per-option checked state.
+- **`digisurvey`: checkbox answers matched no label and radio misses were
+  silent.** The joined `"A | B"` string was filtered as one exact label, and
+  a radio answer matching nothing was passed over without a word. Parts are
+  now ticked individually and every unmatched part is warned about.
+- **`porsline` (classic) & `porsline_v2`: a dropped radio click submitted
+  the question blank.** `fill_page` counted the click as filled without
+  checking `aria-checked`; when the SPA dropped it, `advance` clicked
+  «بعدی» past the still-blank required question. The click is now verified
+  against the probe and retried once (v2 matrix rows likewise get a second
+  click for clicked-but-unanswered rows), and a choice that still did not
+  register is warned about and not counted as filled.
+- **`porsline_v2`: unsupported definition types vanished from the schema.**
+  A type outside 1/2/3/8/12/14 was logged and skipped, so no answer was
+  generated and validation (which sees only the schema) stayed green. Such
+  questions are now recorded as `UNKNOWN`, forcing the spec to bind or
+  `skip:` them; a dropdown (combobox) text field is flagged in the tagger
+  and warned about rather than typed into (typing only filters the menu
+  and records nothing).
+- **Silent blank paths now warn.** Avalform choice fields with no answer in
+  the file, a Porsline-classic question whose answer matches no fillable
+  control (matrix/unsupported layout), and v2 choice/text questions with no
+  answer all log a warning naming the question instead of passing silently.
+- **`porsline_v2`: the fill probe now waits for the page to settle, and the
+  end-of-form check names what is still blank.** Probing mid-turn (ours or
+  the renderer's auto-advance) tagged a transient mix of two pages; a click
+  dispatched against it could be lost while still reading as registered,
+  surfacing only at the review screen («۹۸٪ را پاسخ داده‌اید» on
+  `digital_empathy_marital_fa`, first empathy item flagged). `fill_page`
+  probes until two consecutive signatures agree, per-page turns and
+  per-question registrations are logged at DEBUG, and a failed send now
+  warns with the ids still unanswered on the final page.
+- **`porsline_v2`: auto-advancing forms had every other question skipped.**
+  On forms where selecting an answer turns the page unaided
+  (`digital_empathy_marital_fa`), the walk still clicked «بعدی» after
+  filling — landing on the question the form had just shown and paging
+  straight past it. Age, employment and number-of-children were among the
+  blanks. `fill_page` now records the page signature it filled and
+  `advance` clicks nothing when the showing page has already moved on;
+  the navigation retry likewise re-checks the signature before clicking
+  again after a late page turn.
+- **`porsline_v2`: numeric and band options were stripped to nothing.**
+  The page tagger removed every leading digit from a choice label, so a
+  purely numeric option («۵» on a 1–7 rating) became `''` and could never be
+  matched, and a band label («۱۸ تا ۲۳») lost its first number and fell
+  below the fuzzy bar. On `digital_empathy_marital_fa` (imported from the
+  `alireza_farahani` branch) that left all 18 PRQC rating items and the age
+  demographic blank on every submission. The tagger now strips a leading
+  number only when it is really numbering (separator punctuation, or the
+  choice's own 1-based position, with text remaining), and the matcher
+  gained a strip-numbering-on-both-sides tier ahead of fuzzy matching.
 
 ## [3.2.0] — 2026-10-20
 
