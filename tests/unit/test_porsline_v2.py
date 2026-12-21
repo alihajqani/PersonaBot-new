@@ -434,3 +434,130 @@ async def test_tagger_still_strips_a_real_choice_number(dom):
     page = await dom(_radio_page("11", ["1 موافقم", "2 مخالفم"]))
     (entry,) = (await porsline_v2._read_state(page))["questions"]
     assert entry["options"] == ["موافقم", "مخالفم"]
+
+
+class _PagingRadio:
+    def __init__(self, page: "_PagingPage") -> None:
+        self.page = page
+
+    @property
+    def first(self) -> "_PagingRadio":
+        return self
+
+    async def dispatch_event(self, _event: str, **_kwargs) -> None:
+        self.page.answered = True
+        if self.page.auto_advance:
+            self.page._turn()
+
+
+class _PagingButton:
+    def __init__(self, page: "_PagingPage") -> None:
+        self.page = page
+
+    @property
+    def first(self) -> "_PagingButton":
+        return self
+
+    async def click(self, **_kwargs) -> None:
+        self.page.next_clicks += 1
+        if self.page.button_turns:
+            self.page._turn()
+
+
+class _PagingPage:
+    """One-question pages in tagger-state shape, question ids 7, 8, 9, …
+
+    With `auto_advance` a selection turns the page unaided — the setting
+    digital_empathy_marital_fa runs with, where the extra «بعدی» click used
+    to skip the question the form had just shown, leaving every other
+    question blank. `flip_after_evaluates` turns the page late, after the
+    change-wait has already given up.
+    """
+
+    def __init__(
+        self,
+        *,
+        auto_advance: bool = False,
+        button_turns: bool = True,
+        flip_after_evaluates: int | None = None,
+    ) -> None:
+        self.auto_advance = auto_advance
+        self.button_turns = button_turns
+        self.flip_after_evaluates = flip_after_evaluates
+        self.evaluates = 0
+        self.next_clicks = 0
+        self.qid = "7"
+        self.answered = False
+
+    def _turn(self) -> None:
+        self.qid = str(int(self.qid) + 1)
+        self.answered = False
+
+    def _state(self) -> dict:
+        return {
+            "signature": self.qid,
+            "questions": [{
+                "id": self.qid, "kind": "choice", "options": ["الف", "ب"],
+                "multi": False, "checked": [False, False],
+                "answered": self.answered,
+            }],
+            "hasStart": False, "hasSend": False, "hasConfirm": False,
+            "nextEnabled": True,
+        }
+
+    async def evaluate(self, _script, *_args):
+        self.evaluates += 1
+        if (
+            self.flip_after_evaluates is not None
+            and self.evaluates > self.flip_after_evaluates
+        ):
+            self._turn()
+        return self._state()
+
+    async def wait_for_timeout(self, _ms) -> None:
+        return None
+
+    def locator(self, selector: str):
+        if "data-pb-i" in selector:
+            return _PagingRadio(self)
+        return _PagingButton(self)
+
+
+@pytest.mark.asyncio
+async def test_an_auto_advancing_form_is_not_paged_past_its_next_question():
+    page = _PagingPage(auto_advance=True)
+    submitter = _submitter()
+
+    assert await submitter.fill_page(page, {"7": "ب", "8": "الف"}) == 1
+    assert await submitter.advance(page) is True
+    # No «بعدی» click: it would land on question 8, the page the form has
+    # just turned to, and skip it unanswered.
+    assert page.next_clicks == 0
+    # The walk carries on by filling the page already showing.
+    assert await submitter.fill_page(page, {"8": "الف"}) == 1
+    assert await submitter.advance(page) is True
+    assert page.next_clicks == 0
+
+
+@pytest.mark.asyncio
+async def test_a_page_that_stays_put_is_still_paged_with_next():
+    page = _PagingPage()
+    submitter = _submitter()
+
+    assert await submitter.fill_page(page, {"7": "ب"}) == 1
+    assert await submitter.advance(page) is True
+    assert page.next_clicks == 1
+
+
+@pytest.mark.asyncio
+async def test_a_late_page_turn_is_not_clicked_over():
+    """A «بعدی» click whose turn outlives the change-wait must not be
+    repeated on the page it landed on. 40 polls is
+    `_CHANGE_TIMEOUT_MS // _POLL_MS`; the turn lands on the 41st read,
+    which is the retry guard's."""
+    page = _PagingPage(button_turns=False, flip_after_evaluates=40)
+
+    moved = await _submitter()._click_and_settle(page, "next", "7")
+
+    assert moved is True
+    assert page.next_clicks == 1

@@ -528,6 +528,19 @@ class PorslineV2Submitter(FormSubmitter):
         logs = self.__dict__.setdefault("_send_logs", weakref.WeakKeyDictionary())
         return logs.setdefault(page, {"clicked": False, "writes": []})
 
+    def _filled_signature(self, page: Any) -> dict[str, Any]:
+        """The question set `fill_page` last probed on this page.
+
+        `advance` compares it against the page now showing: a changed
+        signature means the renderer already turned the page when the last
+        answer landed (auto-advance forms), so the click that follows must
+        not happen — it would skip the page just landed on.
+        """
+        logs = self.__dict__.setdefault(
+            "_filled_signatures", weakref.WeakKeyDictionary()
+        )
+        return logs.setdefault(page, {"signature": None})
+
     def _watch_writes(self, page: Any) -> None:
         """Record same-origin writes made after the send click, with status."""
         state = self._send_log(page)
@@ -569,6 +582,7 @@ class PorslineV2Submitter(FormSubmitter):
 
     async def fill_page(self, page: Any, answers: dict[str, str]) -> int:
         state = await _read_state(page)
+        self._filled_signature(page)["signature"] = state["signature"]
         filled = 0
 
         for entry in state["questions"]:
@@ -920,6 +934,20 @@ class PorslineV2Submitter(FormSubmitter):
             await self._finish(page)
             return False
 
+        filled_signature = self._filled_signature(page)["signature"]
+        if filled_signature is not None and state["signature"] != filled_signature:
+            # The renderer turned the page itself when the last answer
+            # landed — on auto-advance forms (digital_empathy_marital_fa)
+            # every answer moves to the next question unaided. Clicking
+            # «بعدی» now would skip the question just landed on, leaving
+            # every other question blank while the walk looks healthy.
+            # Report the move; the loop fills the page already showing.
+            log.debug(
+                "%s: form advanced on its own after filling; "
+                "not clicking further.", self.name,
+            )
+            return True
+
         if state["hasConfirm"]:
             # «ادامه» validates the group and stays on the same page, relabelling
             # its own button to «بازبینی»; «بعدی» is what actually turns it.
@@ -973,6 +1001,13 @@ class PorslineV2Submitter(FormSubmitter):
         from playwright.async_api import Error as PlaywrightError
 
         for attempt in range(1, _NAV_ATTEMPTS + 1):
+            if attempt > 1:
+                # The previous click may have landed after its wait already
+                # gave up (a slow SPA turn outliving the poll): the page has
+                # moved, and clicking again would skip the page it moved to.
+                now = await _read_state(page)
+                if now["signature"] != signature or now["hasSend"]:
+                    return True
             target = page.locator(selector).first
             try:
                 await target.click(force=True, timeout=15_000)

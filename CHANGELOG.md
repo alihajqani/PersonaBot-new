@@ -144,6 +144,15 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
   the file, a Porsline-classic question whose answer matches no fillable
   control (matrix/unsupported layout), and v2 choice/text questions with no
   answer all log a warning naming the question instead of passing silently.
+- **`porsline_v2`: auto-advancing forms had every other question skipped.**
+  On forms where selecting an answer turns the page unaided
+  (`digital_empathy_marital_fa`), the walk still clicked «بعدی» after
+  filling — landing on the question the form had just shown and paging
+  straight past it. Age, employment and number-of-children were among the
+  blanks. `fill_page` now records the page signature it filled and
+  `advance` clicks nothing when the showing page has already moved on;
+  the navigation retry likewise re-checks the signature before clicking
+  again after a late page turn.
 - **`porsline_v2`: numeric and band options were stripped to nothing.**
   The page tagger removed every leading digit from a choice label, so a
   purely numeric option («۵» on a 1–7 rating) became `''` and could never be

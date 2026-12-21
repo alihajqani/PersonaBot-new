@@ -108,6 +108,12 @@ Format: **symptom** → cause → what the code does now (where).
   skipped it, so validation (which only sees the schema) stayed green while
   the live form was submitted with it blank → recorded as `UNKNOWN`, so the
   spec must bind it or list it under `skip:`.
+- **Every other question blank, and no warning at all** → the form turns the
+  page itself when an answer is selected (auto-advance) and the walk then
+  clicked «بعدی» on the page it had just landed on, skipping it whole —
+  age/employment/children and half the items of `digital_empathy_marital_fa`
+  → if the showing question set differs from the one that was filled,
+  the form has already moved: click nothing and fill what is showing.
 - **Numeric rating answers (and age-band demographics) blank on every run,
   no warning beyond «matches none»** → the tagger stripped *every* leading
   digit from a choice label: «۵» became `''` (unmatchable in principle) and
