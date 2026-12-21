@@ -17,8 +17,11 @@ title: "همدلی دیجیتال و کیفیت رابطه زناشویی (دا�
 
 form:
   provider: porsline_v2
-  url: null
+  url: https://survey.porsline.ir/s/Tc0dXDEI
   max_pages: 200
+  pacing:
+    duration_minutes: [13, 17]
+    start_gap_seconds: [1200, 1200]
 
 prompt:
   role: "یک فرد متأهل ساکن ایران"
