@@ -144,6 +144,16 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
   the file, a Porsline-classic question whose answer matches no fillable
   control (matrix/unsupported layout), and v2 choice/text questions with no
   answer all log a warning naming the question instead of passing silently.
+- **`porsline_v2`: numeric and band options were stripped to nothing.**
+  The page tagger removed every leading digit from a choice label, so a
+  purely numeric option («۵» on a 1–7 rating) became `''` and could never be
+  matched, and a band label («۱۸ تا ۲۳») lost its first number and fell
+  below the fuzzy bar. On `digital_empathy_marital_fa` (imported from the
+  `alireza_farahani` branch) that left all 18 PRQC rating items and the age
+  demographic blank on every submission. The tagger now strips a leading
+  number only when it is really numbering (separator punctuation, or the
+  choice's own 1-based position, with text remaining), and the matcher
+  gained a strip-numbering-on-both-sides tier ahead of fuzzy matching.
 
 ## [3.2.0] — 2026-10-20
 

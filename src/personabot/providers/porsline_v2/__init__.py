@@ -114,6 +114,11 @@ _SUCCESS_SELECTORS = (
 
 _TAG = "data-pb"
 
+# A rendered choice number at the start of a label («1. …», «2 …»). Applied to
+# already-normalized strings (Persian digits folded to ASCII), on BOTH sides
+# of a comparison, and only as a fallback tier — see `_match_choice_index`.
+_NUMBERING = re.compile(r"^\d+\s*(?:[.)\-:]\s*|\s+)")
+
 # Between the choices of one checkbox answer, as in the other providers.
 _MULTI_SEPARATOR = "|"
 
@@ -197,7 +202,23 @@ _TAGGER = """
         const own = radio.querySelector('[class*="choice_label"]');
         // The first choice's aria-label repeats the question stem; the visible
         // text does not, so prefer it and fall back only when it is empty.
-        return clean(own ? own.innerText : radio.innerText).replace(/^[0-9\\u06F0-\\u06F9]+\\s*/, '');
+        const raw = clean(own ? own.innerText : radio.innerText);
+        // Strip a rendered choice number («1. …») only when it really is
+        // numbering: it carries separator punctuation, or it equals this
+        // choice's 1-based position, and text remains after it. The blanket
+        // strip this replaces turned a purely numeric option («۵» on a
+        // 1–7 rating scale) into '', so no answer could ever match it, and
+        // cut the leading number off band labels («۱۸ تا ۲۳» → «تا ۲۳») —
+        // 18 rating items and both band demographics of one live form were
+        // submitted blank on every run.
+        const m = raw.match(/^([0-9\\u06F0-\\u06F9]+)([\\s.)\\-:]*)([\\s\\S]*)$/);
+        if (!m) return raw;
+        const num = parseInt(
+          m[1].replace(/[\\u06F0-\\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0)), 10);
+        const rest = m[3].trim();
+        if (!rest) return raw;
+        if (/[.)\\-:]/.test(m[2]) || num === i + 1) return rest;
+        return raw;
       });
       return {
         id, kind: 'choice', options, multi,
@@ -701,9 +722,7 @@ class PorslineV2Submitter(FormSubmitter):
         target = normalize_for_match(answer)
         options = [normalize_for_match(option) for option in entry["options"]]
 
-        index = next((i for i, option in enumerate(options) if option == target), None)
-        if index is None:
-            index = self._fuzzy_index(target, options)
+        index = self._match_choice_index(target, options)
         if index is None:
             log.warning(
                 "%s: answer %r for %s matches none of %s.",
@@ -768,9 +787,7 @@ class PorslineV2Submitter(FormSubmitter):
             target = normalize_for_match(part)
             if not target:
                 continue
-            index = next((i for i, option in enumerate(options) if option == target), None)
-            if index is None:
-                index = self._fuzzy_index(target, options)
+            index = self._match_choice_index(target, options)
             if index is None:
                 log.warning(
                     "%s: answer part %r for %s matches none of %s.",
@@ -784,6 +801,37 @@ class PorslineV2Submitter(FormSubmitter):
                 checked[index] = True
                 ticked += 1
         return 1 if ticked else 0
+
+    @staticmethod
+    def _strip_numbering(text: str) -> str:
+        """``text`` without a leading choice number, or itself if that is all it is.
+
+        A purely numeric label («۵» on a 1–7 scale) must survive intact —
+        stripping it to '' is what made those options unmatchable.
+        """
+        stripped = _NUMBERING.sub("", text, count=1).strip()
+        return stripped or text
+
+    @classmethod
+    def _match_choice_index(cls, target: str, options: list[str]) -> int | None:
+        """Which option ``target`` (both already normalized) refers to.
+
+        Exact first. Then exact again with any rendered choice number
+        stripped from BOTH sides, so «موافقم» finds a «1 موافقم» label (and
+        vice versa) deterministically, instead of through the fuzzy tier
+        whose 85-point bar a short option cannot clear. The tagger already
+        strips honest numbering; this tier covers what it cannot tell apart
+        from content (a global counter, a differently punctuated label).
+        Fuzzy last, as before.
+        """
+        for index, option in enumerate(options):
+            if option and option == target:
+                return index
+        stripped_target = cls._strip_numbering(target)
+        for index, option in enumerate(options):
+            if option and cls._strip_numbering(option) == stripped_target:
+                return index
+        return cls._fuzzy_index(target, options)
 
     @staticmethod
     def _fuzzy_index(target: str, options: list[str]) -> int | None:

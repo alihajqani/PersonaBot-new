@@ -309,8 +309,8 @@ def test_an_unsupported_type_is_recorded_unknown_not_dropped():
 
 
 class _FakeCell:
-    def __init__(self, page: "_FakeChoicePage") -> None:
-        self.page = page
+    def __init__(self, page: "_FakeChoicePage", index: int = 0) -> None:
+        self.page, self.index = page, index
 
     @property
     def first(self) -> "_FakeCell":
@@ -318,6 +318,7 @@ class _FakeCell:
 
     async def dispatch_event(self, _event: str, **_kwargs) -> None:
         self.page.clicks += 1
+        self.page.indexes.append(self.index)
         if self.page.clicks > self.page.drop_first:
             self.page.state["questions"][0]["answered"] = True
 
@@ -325,14 +326,16 @@ class _FakeCell:
 class _FakeChoicePage:
     """Tagger state plus a radio whose first `drop_first` clicks are dropped."""
 
-    def __init__(self, drop_first: int = 0) -> None:
+    def __init__(self, drop_first: int = 0, options: list[str] | None = None) -> None:
         self.drop_first = drop_first
         self.clicks = 0
+        self.indexes: list[int] = []
+        options = options or ["الف", "ب"]
         self.state = {
             "signature": "7",
             "questions": [{
-                "id": "7", "kind": "choice", "options": ["الف", "ب"],
-                "multi": False, "checked": [False, False], "answered": False,
+                "id": "7", "kind": "choice", "options": options,
+                "multi": False, "checked": [False] * len(options), "answered": False,
             }],
             "hasStart": False, "hasSend": False, "hasConfirm": False,
             "nextEnabled": True,
@@ -344,8 +347,11 @@ class _FakeChoicePage:
     async def wait_for_timeout(self, _ms) -> None:
         return None
 
-    def locator(self, _selector: str) -> _FakeCell:
-        return _FakeCell(self)
+    def locator(self, selector: str) -> _FakeCell:
+        import re
+
+        match = re.search(r'\[data-pb-i="(\d+)"\]', selector)
+        return _FakeCell(self, int(match.group(1)) if match else 0)
 
 
 @pytest.mark.asyncio
@@ -369,3 +375,62 @@ async def test_an_unregistered_choice_click_is_not_counted_as_filled():
 
     assert filled == 0
     assert page.clicks == 2
+
+
+@pytest.mark.asyncio
+async def test_a_numeric_rating_answer_clicks_its_digit_option():
+    """The digital_empathy_marital_fa regression: options «۱»..«۷» reached the
+    matcher as '' (the tagger stripped the digit), so all 18 rating items were
+    submitted blank on every run."""
+    page = _FakeChoicePage(options=["۱", "۲", "۳", "۴", "۵", "۶", "۷"])
+
+    filled = await _submitter().fill_page(page, {"7": "۵"})
+
+    assert filled == 1
+    assert page.indexes == [4]
+
+
+def test_match_choice_index_tiers() -> None:
+    match = PorslineV2Submitter._match_choice_index
+    # Purely numeric and band labels match exactly, digits intact.
+    assert match("5", ["1", "2", "3", "4", "5", "6", "7"]) == 4
+    assert match("18 تا 23", ["18 تا 23", "24 تا 29"]) == 0
+    # A rendered choice number on either side is stripped for one tier.
+    assert match("موافقم", ["1 موافقم", "2 مخالفم"]) == 0
+    assert match("موافقم", ["1. موافقم", "2. مخالفم"]) == 0
+    assert match("1 موافقم", ["موافقم", "مخالفم"]) == 0
+    # Nothing plausible: no match rather than a guess.
+    assert match("تلویزیون", ["الف", "ب"]) is None
+
+
+def _radio_page(qid: str, labels: list[str]) -> str:
+    choices = "".join(
+        f'<div role="radio" aria-checked="false">'
+        f'<span class="choice_label_x">{label}</span></div>'
+        for label in labels
+    )
+    return f'<div><label for="question-{qid}">سؤال</label>{choices}</div>'
+
+
+@pytest.mark.asyncio
+async def test_tagger_keeps_numeric_and_band_labels_intact(dom):
+    """Stripping every leading digit turned «۵» into '' and «۱۸ تا ۲۳» into
+    «تا ۲۳»: the first could never match, the second only below the fuzzy bar."""
+    page = await dom(_radio_page("8", ["۱", "۲", "۳", "۴", "۵", "۶", "۷"]))
+    (entry,) = (await porsline_v2._read_state(page))["questions"]
+    assert entry["options"] == ["۱", "۲", "۳", "۴", "۵", "۶", "۷"]
+
+    page = await dom(_radio_page("9", ["۱۸ تا ۲۳", "۲۴ تا ۲۹", "بالای ۵۰ سال"]))
+    (entry,) = (await porsline_v2._read_state(page))["questions"]
+    assert entry["options"] == ["۱۸ تا ۲۳", "۲۴ تا ۲۹", "بالای ۵۰ سال"]
+
+
+@pytest.mark.asyncio
+async def test_tagger_still_strips_a_real_choice_number(dom):
+    page = await dom(_radio_page("10", ["۱. موافقم", "۲. مخالفم"]))
+    (entry,) = (await porsline_v2._read_state(page))["questions"]
+    assert entry["options"] == ["موافقم", "مخالفم"]
+
+    page = await dom(_radio_page("11", ["1 موافقم", "2 مخالفم"]))
+    (entry,) = (await porsline_v2._read_state(page))["questions"]
+    assert entry["options"] == ["موافقم", "مخالفم"]

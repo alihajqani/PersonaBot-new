@@ -108,6 +108,14 @@ Format: **symptom** → cause → what the code does now (where).
   skipped it, so validation (which only sees the schema) stayed green while
   the live form was submitted with it blank → recorded as `UNKNOWN`, so the
   spec must bind it or list it under `skip:`.
+- **Numeric rating answers (and age-band demographics) blank on every run,
+  no warning beyond «matches none»** → the tagger stripped *every* leading
+  digit from a choice label: «۵» became `''` (unmatchable in principle) and
+  «۱۸ تا ۲۳» became «تا ۲۳» (fuzzy 77, under the bar) — 18 PRQC items plus
+  the age question of `digital_empathy_marital_fa` → strip a leading number
+  only when it is really numbering (separator punctuation, or digits equal
+  to the choice's 1-based position, with text remaining), and match with a
+  strip-numbering-on-both-sides tier before falling back to fuzzy.
 - **A dropdown answer «filled» but empty in the export** → the tagger reads a
   combobox search box as a text field, and typing only filters the menu →
   the tagger flags `combobox` and `_fill_text` warns and leaves it blank
