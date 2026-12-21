@@ -293,3 +293,79 @@ async def test_finish_clicks_send_even_when_thanks_text_is_showing(dom):
     await submitter._finish(page)
     assert await page.evaluate("window.sendClicks") == 1
     assert await submitter.detect_success(page) is True
+
+
+def test_an_unsupported_type_is_recorded_unknown_not_dropped():
+    """Dropping it removed the question from the schema: no answer was
+    generated, validation had nothing to flag, and the live form was
+    submitted with the question blank. UNKNOWN forces the spec to bind
+    it or skip it explicitly."""
+    schema = questions_from_definition(
+        definition({"id": 11, "type": 99, "title": "سؤال ناشناخته"})
+    )
+
+    assert [q.question_id for q in schema] == ["11"]
+    assert schema[0].type is QuestionType.UNKNOWN
+
+
+class _FakeCell:
+    def __init__(self, page: "_FakeChoicePage") -> None:
+        self.page = page
+
+    @property
+    def first(self) -> "_FakeCell":
+        return self
+
+    async def dispatch_event(self, _event: str, **_kwargs) -> None:
+        self.page.clicks += 1
+        if self.page.clicks > self.page.drop_first:
+            self.page.state["questions"][0]["answered"] = True
+
+
+class _FakeChoicePage:
+    """Tagger state plus a radio whose first `drop_first` clicks are dropped."""
+
+    def __init__(self, drop_first: int = 0) -> None:
+        self.drop_first = drop_first
+        self.clicks = 0
+        self.state = {
+            "signature": "7",
+            "questions": [{
+                "id": "7", "kind": "choice", "options": ["الف", "ب"],
+                "multi": False, "checked": [False, False], "answered": False,
+            }],
+            "hasStart": False, "hasSend": False, "hasConfirm": False,
+            "nextEnabled": True,
+        }
+
+    async def evaluate(self, _script, *_args):
+        return self.state
+
+    async def wait_for_timeout(self, _ms) -> None:
+        return None
+
+    def locator(self, _selector: str) -> _FakeCell:
+        return _FakeCell(self)
+
+
+@pytest.mark.asyncio
+async def test_a_dropped_choice_click_is_clicked_again():
+    """`dispatch_event` returning without error never proved the radio
+    registered; «بعدی» then paged past it and the required question was
+    sent blank."""
+    page = _FakeChoicePage(drop_first=1)
+
+    filled = await _submitter().fill_page(page, {"7": "ب"})
+
+    assert filled == 1
+    assert page.clicks == 2
+
+
+@pytest.mark.asyncio
+async def test_an_unregistered_choice_click_is_not_counted_as_filled():
+    page = _FakeChoicePage(drop_first=10)
+
+    filled = await _submitter().fill_page(page, {"7": "ب"})
+
+    assert filled == 0
+    assert page.clicks == 2

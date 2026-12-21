@@ -960,3 +960,79 @@ class TestCheckbox:
 
         assert await submitter.advance(page) is True
         assert waited == []
+
+
+class _FakeLabelLocator:
+    """The label element `_select_choice` clicks, with a droppable first click."""
+
+    def __init__(self, page: "_FakeRadioPage") -> None:
+        self.page = page
+
+    @property
+    def first(self) -> "_FakeLabelLocator":
+        return self
+
+    async def evaluate(self, _script, index) -> None:
+        self.page.clicks.append(index)
+        if len(self.page.clicks) > self.page.drop_first:
+            self.page.state["questions"][0]["answered"] = True
+
+
+class _FakeRadioPage:
+    """Probe state plus a label whose click may be dropped `drop_first` times."""
+
+    def __init__(self, drop_first: int = 0) -> None:
+        self.drop_first = drop_first
+        self.clicks: list[int] = []
+        self.state = _state(
+            signature="51531905",
+            questions=[{
+                "id": "51531905", "title": "جنسیت", "options": ["آقا", "خانم"],
+                "answered": False, "inputs": [], "hasTable": False,
+            }],
+        )
+
+    async def evaluate(self, _script, *args):
+        return self.state
+
+    async def wait_for_timeout(self, _ms) -> None:
+        return None
+
+    def locator(self, _selector: str) -> _FakeLabelLocator:
+        return _FakeLabelLocator(self)
+
+
+class TestRadioRegistration:
+    """A dropped radio click used to be invisible: fill counted it, advance
+    waited for an auto-advance that never came, clicked «بعدی», and the
+    required question was submitted blank."""
+
+    @pytest.mark.asyncio
+    async def test_a_registered_click_counts_once(self):
+        page = _FakeRadioPage()
+        submitter = PorslineSubmitter(SimpleNamespace(settings=None), None)
+
+        filled = await submitter.fill_page(page, {"51531905": "خانم"})
+
+        assert filled == 1
+        assert page.clicks == [1]
+
+    @pytest.mark.asyncio
+    async def test_a_dropped_click_is_clicked_again(self):
+        page = _FakeRadioPage(drop_first=1)
+        submitter = PorslineSubmitter(SimpleNamespace(settings=None), None)
+
+        filled = await submitter.fill_page(page, {"51531905": "خانم"})
+
+        assert filled == 1
+        assert page.clicks == [1, 1]
+
+    @pytest.mark.asyncio
+    async def test_an_unregistered_click_is_not_counted_as_filled(self):
+        page = _FakeRadioPage(drop_first=10)
+        submitter = PorslineSubmitter(SimpleNamespace(settings=None), None)
+
+        filled = await submitter.fill_page(page, {"51531905": "خانم"})
+
+        assert filled == 0
+        assert page.clicks == [1, 1]

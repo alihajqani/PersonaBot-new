@@ -304,6 +304,56 @@ class TestSubmitterFillPage:
         assert index == 2
         assert 'name="msc_1_7_1"' in selector
 
+    @pytest.mark.asyncio
+    async def test_a_multiple_choice_answer_ticks_every_part(self, submitter):
+        """A static multi-select arrives as «A | B». Matched as ONE option it
+        matches nothing and the question is sent blank, which is how every
+        multipleChoice question was filled before this."""
+        question = _question(
+            id="questionId9", type="multipleChoice", text="منابع اطلاعات",
+            options=["اینترنت", "پزشک", "خانواده و دوستان"],
+            optionCount=3, controlCount=3, name="mch_1_9",
+            checked=[False, False, False],
+        )
+        page = FakePage(_state([[question]]))
+
+        filled = await submitter.fill_page(page, {"questionId9": "پزشک | اینترنت"})
+
+        assert filled == 1
+        assert [index for _, index in page.clicked] == [1, 0]
+
+    @pytest.mark.asyncio
+    async def test_a_checkbox_part_already_ticked_is_not_clicked_again(self, submitter):
+        """Clicking a ticked checkbox clears it; a refused advance re-runs
+        fill_page on the same page, so the probe's per-option state is what
+        keeps the first tick."""
+        question = _question(
+            id="questionId9", type="multipleChoice", text="منابع اطلاعات",
+            options=["اینترنت", "پزشک"], optionCount=2, controlCount=2,
+            name="mch_1_9", checked=[True, False],
+        )
+        page = FakePage(_state([[question]]))
+
+        filled = await submitter.fill_page(page, {"questionId9": "اینترنت | پزشک"})
+
+        assert filled == 1
+        assert [index for _, index in page.clicked] == [1]
+
+    @pytest.mark.asyncio
+    async def test_an_unknown_checkbox_part_leaves_the_rest_filled(self, submitter):
+        question = _question(
+            id="questionId9", type="multipleChoice", text="منابع اطلاعات",
+            options=["اینترنت", "پزشک"], optionCount=2, controlCount=2,
+            name="mch_1_9", checked=[False, False],
+        )
+        page = FakePage(_state([[question]]))
+
+        filled = await submitter.fill_page(
+            page, {"questionId9": "اینترنت | تلویزیون"})
+
+        assert filled == 1
+        assert [index for _, index in page.clicked] == [0]
+
 
 class TestSubmitterAdvance:
     @pytest.mark.asyncio

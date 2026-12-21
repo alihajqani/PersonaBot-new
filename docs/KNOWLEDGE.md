@@ -24,6 +24,16 @@ Format: **symptom** → cause → what the code does now (where).
 - **A question skipped after answering** → answering auto-advances; clicking
   «بعدی» then skips the next one → `advance` checks whether the page already
   moved.
+- **Some radio answers blank in the export, no error in the log** → the SPA
+  dropped the choice click mid-transition; nothing verified `aria-checked`,
+  so `advance` waited, gave up, and clicked «بعدی» past the blank required
+  question (Porsline paginates past unanswered required items) → after
+  clicking, `_wait_radio_registered` polls the probe (`answered`, or the
+  question gone because answering auto-advanced) and the click is retried
+  once; still unregistered is warned about and not counted as filled.
+  Same verification in `porsline_v2._fill_choice`. A question with an answer
+  but no fillable control (a matrix on this renderer) now warns instead of
+  falling through.
 - **All questions filled, nothing submitted** → the form ends on a statement
   page whose «پایان» precedes the real send button → one JS definition of the
   end button (send class first, text second), click the element the probe
@@ -93,6 +103,17 @@ Format: **symptom** → cause → what the code does now (where).
   ends the form; «ادامه» validates and relabels itself, «بعدی» turns the page.
 - Matrix radios have no hit box → `dispatch_event("click")`, then verify the
   rows registered.
+- **A question type this provider does not know is missing from the schema
+  entirely** → `questions_from_definition` logged «unsupported type» and
+  skipped it, so validation (which only sees the schema) stayed green while
+  the live form was submitted with it blank → recorded as `UNKNOWN`, so the
+  spec must bind it or list it under `skip:`.
+- **A dropdown answer «filled» but empty in the export** → the tagger reads a
+  combobox search box as a text field, and typing only filters the menu →
+  the tagger flags `combobox` and `_fill_text` warns and leaves it blank
+  rather than counting the typed filter as filled. (There is still no
+  option-clicking path on this renderer; a form that needs one is a
+  provider feature, not a survey setting.)
 - Voice recorders cannot be typed into → `VOICE` type, answered as prose,
   `export-transcripts`, file named by another submitted answer (serial phone
   derived from `index`).
@@ -113,6 +134,12 @@ Format: **symptom** → cause → what the code does now (where).
   template (`SurveyClosedError`) — diagnosed from the page text within a
   second.
 - Matrix boxes → one question per row, addressed by the row's input `name`.
+- **A `multipleChoice` (or matrix-multiple) answer blank in the export** →
+  extraction typed it `CHECKBOX`, but the submitter matched the joined
+  `"A | B"` answer against single options and matched nothing → `_fill_multiple`
+  ticks each named part; the probe carries per-option `checked` state so a
+  box already ticked is never clicked again (a second click clears it, and a
+  refused advance re-runs `fill_page` on the same page).
 
 ## Google Forms (`providers/google_forms`)
 
@@ -123,6 +150,14 @@ Format: **symptom** → cause → what the code does now (where).
   for "advanced" vs "rejected".
 - Controls invisible → a stylesheet failed on a slow link → scripted clicks,
   then verify `aria-checked`.
+- **Checkbox questions blank / typed `UNKNOWN` with no options** → extraction
+  and submission read radios only (the placeholder filler already clicked
+  checkboxes, which hid the gap) → checkbox options are read via
+  `_choice_label` (`data-value`, then `aria-label`, then the control's text),
+  typed `CHECKBOX`, and each part of an `"A | B"` answer is ticked once
+  (already-ticked boxes are left alone). Dropdowns and grid rows still have
+  no fill path — they now log a warning naming the question instead of
+  falling through silently.
 
 ## Avalform (`providers/avalform`)
 
@@ -151,6 +186,14 @@ Format: **symptom** → cause → what the code does now (where).
 - Verified 2026-12-14 on a 35-page form with the save request intercepted; no
   response has been sent to FormAfzar, so its real reply to one is unseen.
 - The scale's items may run «5 … 1»: give such a scale `coding: high_first`.
+
+## DigiSurvey (`providers/digisurvey`)
+
+- **Checkbox answers blank, radio misses silent** → the joined `"A | B"`
+  answer was filtered as one exact label (matching nothing), and a label
+  that matched nothing was passed over without a log line → parts are ticked
+  individually, every unmatched part warns, and a choice question with no
+  answer in the file warns instead of being skipped.
 
 ## Browser and Tor (`infrastructure/browser`, `providers/base`)
 
@@ -204,6 +247,11 @@ Format: **symptom** → cause → what the code does now (where).
 - Vignette answers sent under the wrong vignette → the form draws the
   scenario → phase 4 opens the form, recognises the scenario (number first,
   fuzzy text second), then claims a matching answer set.
+- **A construct holding a multiple-choice question never produced an answer
+  file** → the validator judged the joined `"A | B"` answer against single
+  options, discarded it, and the persona failed the completeness gate every
+  retry → `CHECKBOX` answers are matched part by part and stored joined with
+  ` | ` in the schema's canonical strings.
 
 ## Operations
 

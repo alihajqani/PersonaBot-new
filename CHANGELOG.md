@@ -105,6 +105,45 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
   command-line variables, so SURVEY reached the test run and selected the
   client's survey in tests asserting that nothing is selected. Tests now clear
   every Settings variable from the environment, as they already ignored `.env`.
+- **Phase 3: a `CHECKBOX` answer was judged as one option.** «A | B» matched
+  no single option, was discarded, and the persona failed the completeness
+  gate — so a construct holding a multiple-choice question produced no answer
+  file at all. Each part is now matched on its own and stored joined with
+  ` | `, as the submitters expect.
+- **`google_forms`: checkbox questions were never extracted or filled.**
+  Extraction read radios only, so a checkbox item became `UNKNOWN` with no
+  options (no answer generated, nothing warned); the submitter likewise
+  handled only radios and text. Checkbox options are now read (from
+  `data-value`, `aria-label`, or the control's text) and each part of an
+  `"A | B"` answer is ticked once; a control of any other kind is warned
+  about instead of falling through silently.
+- **`porsa`: `multipleChoice` / matrix-multiple questions were sent blank.**
+  Extraction typed them `CHECKBOX`, but the submitter matched the whole
+  `"A | B"` answer against single options. It now ticks every named part
+  (never re-clicking a box the probe shows ticked — a second click clears
+  it), and the probe reports per-option checked state.
+- **`digisurvey`: checkbox answers matched no label and radio misses were
+  silent.** The joined `"A | B"` string was filtered as one exact label, and
+  a radio answer matching nothing was passed over without a word. Parts are
+  now ticked individually and every unmatched part is warned about.
+- **`porsline` (classic) & `porsline_v2`: a dropped radio click submitted
+  the question blank.** `fill_page` counted the click as filled without
+  checking `aria-checked`; when the SPA dropped it, `advance` clicked
+  «بعدی» past the still-blank required question. The click is now verified
+  against the probe and retried once (v2 matrix rows likewise get a second
+  click for clicked-but-unanswered rows), and a choice that still did not
+  register is warned about and not counted as filled.
+- **`porsline_v2`: unsupported definition types vanished from the schema.**
+  A type outside 1/2/3/8/12/14 was logged and skipped, so no answer was
+  generated and validation (which sees only the schema) stayed green. Such
+  questions are now recorded as `UNKNOWN`, forcing the spec to bind or
+  `skip:` them; a dropdown (combobox) text field is flagged in the tagger
+  and warned about rather than typed into (typing only filters the menu
+  and records nothing).
+- **Silent blank paths now warn.** Avalform choice fields with no answer in
+  the file, a Porsline-classic question whose answer matches no fillable
+  control (matrix/unsupported layout), and v2 choice/text questions with no
+  answer all log a warning naming the question instead of passing silently.
 
 ## [3.2.0] — 2026-10-20
 

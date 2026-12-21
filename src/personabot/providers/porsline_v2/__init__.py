@@ -217,6 +217,11 @@ _TAGGER = """
       return {
         id, kind: 'text',
         fields: fields.map((f) => ({ type: f.type, value: f.value })),
+        // A dropdown's search box is an <input> here, indistinguishable from
+        // a text field — but typing into it only filters the menu and
+        // records nothing. Flagged so the filler warns instead of counting
+        // a typed filter as a filled answer.
+        combobox: !!box.querySelector('[role="combobox"]'),
       };
     }
 
@@ -364,10 +369,18 @@ def questions_from_definition(payload: dict[str, Any]) -> list[Question]:
                 )
 
         else:
+            # Recorded, not dropped. Skipping it removed the question from
+            # the schema entirely: no answer was generated, validation had
+            # nothing to flag (it only sees the schema), and the live form
+            # was submitted with the question blank. As UNKNOWN the spec
+            # must bind it or list it under `skip:` explicitly.
             log.warning(
-                "Question %s has unsupported Porsline type %r (%r); skipping it. "
-                "It will show up as an unassigned id if the spec expects it.",
+                "Question %s has unsupported Porsline type %r (%r); recording "
+                "it as UNKNOWN so it cannot vanish silently.",
                 question_id, kind, title[:50],
+            )
+            questions.append(
+                Question(question_id, title, QuestionType.UNKNOWN)
             )
 
     return questions
@@ -550,7 +563,14 @@ class PorslineV2Submitter(FormSubmitter):
                     # is nothing here a browser can fill.
                     log.debug("Leaving voice question %s empty (optional).", entry["id"])
                 case _:
-                    log.debug("Nothing to fill for question %s.", entry["id"])
+                    if answers.get(entry["id"]) is not None:
+                        log.warning(
+                            "%s: question %s renders in a form this provider "
+                            "cannot fill; leaving it blank.",
+                            self.name, entry["id"],
+                        )
+                    else:
+                        log.debug("Nothing to fill for question %s.", entry["id"])
 
         return filled
 
@@ -560,6 +580,7 @@ class PorslineV2Submitter(FormSubmitter):
         matrix_id = entry["id"]
         columns = [normalize_for_match(col) for col in entry["cols"]]
         filled = 0
+        attempted: dict[int, int] = {}
 
         for row_index, row in enumerate(entry["rows"]):
             if row.get("answered"):
@@ -587,6 +608,7 @@ class PorslineV2Submitter(FormSubmitter):
                 )
                 continue
 
+            attempted[row_index] = column_index
             cell = page.locator(
                 f'[{_TAG}-q="{matrix_id}"][{_TAG}-row="{row_index}"]'
                 f'[{_TAG}-col="{column_index}"]'
@@ -598,14 +620,44 @@ class PorslineV2Submitter(FormSubmitter):
         # to register is the one failure mode that would otherwise reach the
         # platform as a required field left blank — and the form then refuses to
         # submit, several pages later, with nothing pointing back to the cause.
-        after = await _read_state(page)
-        current = next(
-            (q for q in after["questions"] if q["id"] == matrix_id and q["kind"] == "matrix"),
-            None,
-        )
+        # Rows we clicked that are still blank get one more click before the
+        # warning: a dispatch the SPA dropped is the usual cause, and it is
+        # the cheapest one to retry.
+        async def _current() -> dict[str, Any] | None:
+            after = await _read_state(page)
+            return next(
+                (q for q in after["questions"]
+                 if q["id"] == matrix_id and q["kind"] == "matrix"),
+                None,
+            )
+
+        current = await _current()
         if current is not None:
+            rows = current["rows"]
+            dropped = [
+                index for index in attempted
+                if index < len(rows) and not rows[index].get("answered")
+            ]
+            if dropped:
+                log.debug(
+                    "%s: matrix %s has %d clicked-but-unanswered row(s); "
+                    "clicking them again.", self.name, matrix_id, len(dropped),
+                )
+                for row_index in dropped:
+                    cell = page.locator(
+                        f'[{_TAG}-q="{matrix_id}"][{_TAG}-row="{row_index}"]'
+                        f'[{_TAG}-col="{attempted[row_index]}"]'
+                    ).first
+                    await self._click(cell, matrix_row_id(matrix_id, row_index))
+                current = await _current() or current
+                rows = current["rows"]
+
+            filled = sum(
+                1 for index in attempted
+                if index < len(rows) and rows[index].get("answered")
+            )
             blank = [
-                index for index, row in enumerate(current["rows"]) if not row.get("answered")
+                index for index, row in enumerate(rows) if not row.get("answered")
             ]
             if blank:
                 shown = ", ".join(str(i) for i in blank[:12])
@@ -643,7 +695,7 @@ class PorslineV2Submitter(FormSubmitter):
         if entry.get("answered"):
             return 0
         if answer is None:
-            log.debug("%s: no answer for choice question %s.", self.name, question_id)
+            log.warning("%s: no answer for choice question %s.", self.name, question_id)
             return 0
 
         target = normalize_for_match(answer)
@@ -659,8 +711,42 @@ class PorslineV2Submitter(FormSubmitter):
             )
             return 0
 
-        radio = page.locator(f'[{_TAG}-q="{question_id}"][{_TAG}-i="{index}"]').first
-        return 1 if await self._click(radio, question_id) else 0
+        # Verify, don't trust the dispatch: a click the SPA drops leaves the
+        # radio unset, «بعدی» then pages past a required question, and the
+        # form is sent with it blank. One retry (tags are rewritten by the
+        # poll's re-read, so the locator is rebuilt for it).
+        for attempt in range(2):
+            radio = page.locator(f'[{_TAG}-q="{question_id}"][{_TAG}-i="{index}"]').first
+            if not await self._click(radio, question_id):
+                return 0
+            if await self._wait_answered(page, question_id):
+                return 1
+            if attempt == 0:
+                log.debug(
+                    "%s: choice for %s did not register first time; retrying.",
+                    self.name, question_id,
+                )
+        log.warning(
+            "%s: choice for %s did not register after two clicks; "
+            "leaving it blank.", self.name, question_id,
+        )
+        return 0
+
+    async def _wait_answered(self, page: Any, question_id: str) -> bool:
+        """True once the probe shows ``question_id`` answered — or gone.
+
+        Gone means the page moved on, which on this renderer follows a
+        registered answer; still present and unanswered is the dropped
+        click this exists to catch.
+        """
+        for _ in range(6):
+            state = await _read_state(page)
+            entry = next(
+                (q for q in state["questions"] if q["id"] == question_id), None)
+            if entry is None or entry.get("answered"):
+                return True
+            await page.wait_for_timeout(_POLL_MS)
+        return False
 
     async def _fill_checkbox(
         self, page: Any, entry: dict[str, Any], answer: str | None
@@ -722,9 +808,24 @@ class PorslineV2Submitter(FormSubmitter):
         question_id = entry["id"]
         answer = answers.get(question_id)
         if answer is None or not str(answer).strip():
+            log.warning("%s: no answer for text question %s.", self.name, question_id)
+            return 0
+        if entry.get("combobox"):
+            # Typing into a dropdown's search box only filters its menu;
+            # nothing is recorded until an option is clicked, and this
+            # renderer has no option-clicking path. Counted as filled, the
+            # answer was silently lost; say so instead.
+            log.warning(
+                "%s: question %s is a dropdown; typing the answer would "
+                "record nothing, so it is left blank.", self.name, question_id,
+            )
             return 0
         fields = entry.get("fields") or []
         if not fields:
+            log.warning(
+                "%s: text question %s has no field to type into.",
+                self.name, question_id,
+            )
             return 0
         if fields[0].get("value"):
             return 0
