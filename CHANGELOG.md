@@ -144,6 +144,15 @@ Design: `docs/specs/2026-10-20-human-pacing-design.md`.
   the file, a Porsline-classic question whose answer matches no fillable
   control (matrix/unsupported layout), and v2 choice/text questions with no
   answer all log a warning naming the question instead of passing silently.
+- **`porsline_v2`: the fill probe now waits for the page to settle, and the
+  end-of-form check names what is still blank.** Probing mid-turn (ours or
+  the renderer's auto-advance) tagged a transient mix of two pages; a click
+  dispatched against it could be lost while still reading as registered,
+  surfacing only at the review screen («۹۸٪ را پاسخ داده‌اید» on
+  `digital_empathy_marital_fa`, first empathy item flagged). `fill_page`
+  probes until two consecutive signatures agree, per-page turns and
+  per-question registrations are logged at DEBUG, and a failed send now
+  warns with the ids still unanswered on the final page.
 - **`porsline_v2`: auto-advancing forms had every other question skipped.**
   On forms where selecting an answer turns the page unaided
   (`digital_empathy_marital_fa`), the walk still clicked «بعدی» after

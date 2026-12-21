@@ -411,6 +411,27 @@ async def _read_state(page: Any) -> dict[str, Any]:
     return await page.evaluate(_TAGGER)
 
 
+async def _read_state_settled(page: Any) -> dict[str, Any]:
+    """Probe until the visible question set stops changing.
+
+    A page turn — ours, or the renderer's own auto-advance — takes a moment
+    to settle, and probing mid-turn tags a mix of the old and new pages (or
+    just the old one). Clicks dispatched against that transient DOM can be
+    lost while the probe still reports them registered, which surfaces only
+    later, on the platform's review screen, as a question the walk counted
+    filled. Two equal signatures a poll apart mark the settled set; the
+    loop is bounded so a restless page cannot hang the fill.
+    """
+    state = await _read_state(page)
+    for _ in range(10):
+        await page.wait_for_timeout(_POLL_MS)
+        nxt = await _read_state(page)
+        if nxt["signature"] == state["signature"]:
+            return nxt
+        state = nxt
+    return state
+
+
 async def _wait_for_change(page: Any, signature: str) -> dict[str, Any] | None:
     """Wait until the visible question set changes. ``None`` if it never does."""
     for _ in range(_CHANGE_TIMEOUT_MS // _POLL_MS):
@@ -581,8 +602,12 @@ class PorslineV2Submitter(FormSubmitter):
         return False
 
     async def fill_page(self, page: Any, answers: dict[str, str]) -> int:
-        state = await _read_state(page)
+        state = await _read_state_settled(page)
         self._filled_signature(page)["signature"] = state["signature"]
+        log.debug(
+            "%s: filling page %s (%d question(s)).",
+            self.name, state["signature"] or "(no questions)", len(state["questions"]),
+        )
         filled = 0
 
         for entry in state["questions"]:
@@ -943,8 +968,9 @@ class PorslineV2Submitter(FormSubmitter):
             # every other question blank while the walk looks healthy.
             # Report the move; the loop fills the page already showing.
             log.debug(
-                "%s: form advanced on its own after filling; "
+                "%s: form advanced on its own after filling (%s -> %s); "
                 "not clicking further.", self.name,
+                filled_signature or "(none)", state["signature"] or "(none)",
             )
             return True
 
@@ -1083,6 +1109,27 @@ class PorslineV2Submitter(FormSubmitter):
                 "re-running this file."
             )
         refused = [f"{s} {w.url}" for w, s in state["writes"] if s is not None and s >= 300]
+        # Name what the final page still shows unanswered (the review screen
+        # lists exactly those) before the generic verdict below: the walk's
+        # own filled count cannot be trusted over the platform's, and the
+        # receipt screenshot is a poor search index when this stays unnamed.
+        try:
+            showing = await _read_state(page)
+            unanswered = [
+                q["id"] for q in showing["questions"]
+                if (q["kind"] == "matrix"
+                    and any(not r.get("answered") for r in q.get("rows", [])))
+                or (q["kind"] == "text"
+                    and not any(f.get("value") for f in q.get("fields", [])))
+                or (q["kind"] == "choice" and not q.get("answered"))
+            ]
+            if unanswered:
+                log.warning(
+                    "%s: question(s) still unanswered on the final page: %s",
+                    self.name, ", ".join(unanswered),
+                )
+        except Exception as exc:  # diagnostics only; never mask the verdict
+            log.debug("%s: could not probe the final page: %s", self.name, exc)
         log.warning(
             "%s: no confirmation after the send click (send button %s; refused: %s).",
             self.name, "still showing" if await self._send_visible(page) else "gone",

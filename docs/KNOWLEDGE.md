@@ -114,6 +114,15 @@ Format: **symptom** → cause → what the code does now (where).
   age/employment/children and half the items of `digital_empathy_marital_fa`
   → if the showing question set differs from the one that was filled,
   the form has already moved: click nothing and fill what is showing.
+- **The walk counted every field filled but the review screen disagrees
+  (۹۸٪ answered), no fill warning anywhere** → the probe caught a page
+  mid-turn and tagged a transient mix of the old and new pages, so a click
+  was dispatched against a DOM that was leaving/arriving and lost while
+  still reading as registered — first flagged item sits right after a
+  section boundary → probe until two consecutive signatures agree, and
+  re-run with `--log-level DEBUG` (per-page signatures, per-question
+  registered/gone lines) to see the divergence; a failed send now names
+  the ids still unanswered on the final page.
 - **Numeric rating answers (and age-band demographics) blank on every run,
   no warning beyond «matches none»** → the tagger stripped *every* leading
   digit from a choice label: «۵» became `''` (unmatchable in principle) and

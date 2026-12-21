@@ -486,6 +486,7 @@ class _PagingPage:
         self.flip_after_evaluates = flip_after_evaluates
         self.evaluates = 0
         self.next_clicks = 0
+        self._flipped = False
         self.qid = "7"
         self.answered = False
 
@@ -509,8 +510,10 @@ class _PagingPage:
         self.evaluates += 1
         if (
             self.flip_after_evaluates is not None
+            and not self._flipped
             and self.evaluates > self.flip_after_evaluates
         ):
+            self._flipped = True
             self._turn()
         return self._state()
 
@@ -561,3 +564,18 @@ async def test_a_late_page_turn_is_not_clicked_over():
 
     assert moved is True
     assert page.next_clicks == 1
+
+
+@pytest.mark.asyncio
+async def test_the_fill_probe_waits_for_the_question_set_to_settle():
+    """Probing mid-turn tags a mix of the old and new pages; clicks against
+    that transient DOM are lost while still looking registered, and the
+    loss surfaces only at the platform's review screen (۹۸٪ answered).
+    The probe now reads until two consecutive signatures agree."""
+    page = _PagingPage(flip_after_evaluates=1)
+
+    state = await porsline_v2._read_state_settled(page)
+
+    assert state["signature"] == "8"
+    # Read 1 (old page), read 2 (turned), read 3 (agrees with 2).
+    assert page.evaluates == 3
