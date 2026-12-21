@@ -306,6 +306,12 @@ class AvalformSubmitter(FormSubmitter):
             question_id = item.question.question_id
             answer = answers.get(question_id)
             if answer is None:
+                # Text fields are commonly optional («other, please specify»);
+                # a missing answer for a choice field means the answer file
+                # and the live form disagree, which must not pass silently.
+                if item.kind != "text":
+                    log.warning(
+                        "No answer for question %s; leaving it blank.", question_id)
                 continue
             try:
                 if await _fill(page, item, answer):

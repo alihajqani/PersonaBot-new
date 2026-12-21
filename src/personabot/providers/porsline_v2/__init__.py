@@ -114,6 +114,11 @@ _SUCCESS_SELECTORS = (
 
 _TAG = "data-pb"
 
+# A rendered choice number at the start of a label («1. …», «2 …»). Applied to
+# already-normalized strings (Persian digits folded to ASCII), on BOTH sides
+# of a comparison, and only as a fallback tier — see `_match_choice_index`.
+_NUMBERING = re.compile(r"^\d+\s*(?:[.)\-:]\s*|\s+)")
+
 # Between the choices of one checkbox answer, as in the other providers.
 _MULTI_SEPARATOR = "|"
 
@@ -197,7 +202,23 @@ _TAGGER = """
         const own = radio.querySelector('[class*="choice_label"]');
         // The first choice's aria-label repeats the question stem; the visible
         // text does not, so prefer it and fall back only when it is empty.
-        return clean(own ? own.innerText : radio.innerText).replace(/^[0-9\\u06F0-\\u06F9]+\\s*/, '');
+        const raw = clean(own ? own.innerText : radio.innerText);
+        // Strip a rendered choice number («1. …») only when it really is
+        // numbering: it carries separator punctuation, or it equals this
+        // choice's 1-based position, and text remains after it. The blanket
+        // strip this replaces turned a purely numeric option («۵» on a
+        // 1–7 rating scale) into '', so no answer could ever match it, and
+        // cut the leading number off band labels («۱۸ تا ۲۳» → «تا ۲۳») —
+        // 18 rating items and both band demographics of one live form were
+        // submitted blank on every run.
+        const m = raw.match(/^([0-9\\u06F0-\\u06F9]+)([\\s.)\\-:]*)([\\s\\S]*)$/);
+        if (!m) return raw;
+        const num = parseInt(
+          m[1].replace(/[\\u06F0-\\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0)), 10);
+        const rest = m[3].trim();
+        if (!rest) return raw;
+        if (/[.)\\-:]/.test(m[2]) || num === i + 1) return rest;
+        return raw;
       });
       return {
         id, kind: 'choice', options, multi,
@@ -217,6 +238,11 @@ _TAGGER = """
       return {
         id, kind: 'text',
         fields: fields.map((f) => ({ type: f.type, value: f.value })),
+        // A dropdown's search box is an <input> here, indistinguishable from
+        // a text field — but typing into it only filters the menu and
+        // records nothing. Flagged so the filler warns instead of counting
+        // a typed filter as a filled answer.
+        combobox: !!box.querySelector('[role="combobox"]'),
       };
     }
 
@@ -364,10 +390,18 @@ def questions_from_definition(payload: dict[str, Any]) -> list[Question]:
                 )
 
         else:
+            # Recorded, not dropped. Skipping it removed the question from
+            # the schema entirely: no answer was generated, validation had
+            # nothing to flag (it only sees the schema), and the live form
+            # was submitted with the question blank. As UNKNOWN the spec
+            # must bind it or list it under `skip:` explicitly.
             log.warning(
-                "Question %s has unsupported Porsline type %r (%r); skipping it. "
-                "It will show up as an unassigned id if the spec expects it.",
+                "Question %s has unsupported Porsline type %r (%r); recording "
+                "it as UNKNOWN so it cannot vanish silently.",
                 question_id, kind, title[:50],
+            )
+            questions.append(
+                Question(question_id, title, QuestionType.UNKNOWN)
             )
 
     return questions
@@ -375,6 +409,27 @@ def questions_from_definition(payload: dict[str, Any]) -> list[Question]:
 
 async def _read_state(page: Any) -> dict[str, Any]:
     return await page.evaluate(_TAGGER)
+
+
+async def _read_state_settled(page: Any) -> dict[str, Any]:
+    """Probe until the visible question set stops changing.
+
+    A page turn — ours, or the renderer's own auto-advance — takes a moment
+    to settle, and probing mid-turn tags a mix of the old and new pages (or
+    just the old one). Clicks dispatched against that transient DOM can be
+    lost while the probe still reports them registered, which surfaces only
+    later, on the platform's review screen, as a question the walk counted
+    filled. Two equal signatures a poll apart mark the settled set; the
+    loop is bounded so a restless page cannot hang the fill.
+    """
+    state = await _read_state(page)
+    for _ in range(10):
+        await page.wait_for_timeout(_POLL_MS)
+        nxt = await _read_state(page)
+        if nxt["signature"] == state["signature"]:
+            return nxt
+        state = nxt
+    return state
 
 
 async def _wait_for_change(page: Any, signature: str) -> dict[str, Any] | None:
@@ -494,6 +549,19 @@ class PorslineV2Submitter(FormSubmitter):
         logs = self.__dict__.setdefault("_send_logs", weakref.WeakKeyDictionary())
         return logs.setdefault(page, {"clicked": False, "writes": []})
 
+    def _filled_signature(self, page: Any) -> dict[str, Any]:
+        """The question set `fill_page` last probed on this page.
+
+        `advance` compares it against the page now showing: a changed
+        signature means the renderer already turned the page when the last
+        answer landed (auto-advance forms), so the click that follows must
+        not happen — it would skip the page just landed on.
+        """
+        logs = self.__dict__.setdefault(
+            "_filled_signatures", weakref.WeakKeyDictionary()
+        )
+        return logs.setdefault(page, {"signature": None})
+
     def _watch_writes(self, page: Any) -> None:
         """Record same-origin writes made after the send click, with status."""
         state = self._send_log(page)
@@ -534,7 +602,12 @@ class PorslineV2Submitter(FormSubmitter):
         return False
 
     async def fill_page(self, page: Any, answers: dict[str, str]) -> int:
-        state = await _read_state(page)
+        state = await _read_state_settled(page)
+        self._filled_signature(page)["signature"] = state["signature"]
+        log.debug(
+            "%s: filling page %s (%d question(s)).",
+            self.name, state["signature"] or "(no questions)", len(state["questions"]),
+        )
         filled = 0
 
         for entry in state["questions"]:
@@ -550,7 +623,14 @@ class PorslineV2Submitter(FormSubmitter):
                     # is nothing here a browser can fill.
                     log.debug("Leaving voice question %s empty (optional).", entry["id"])
                 case _:
-                    log.debug("Nothing to fill for question %s.", entry["id"])
+                    if answers.get(entry["id"]) is not None:
+                        log.warning(
+                            "%s: question %s renders in a form this provider "
+                            "cannot fill; leaving it blank.",
+                            self.name, entry["id"],
+                        )
+                    else:
+                        log.debug("Nothing to fill for question %s.", entry["id"])
 
         return filled
 
@@ -560,6 +640,7 @@ class PorslineV2Submitter(FormSubmitter):
         matrix_id = entry["id"]
         columns = [normalize_for_match(col) for col in entry["cols"]]
         filled = 0
+        attempted: dict[int, int] = {}
 
         for row_index, row in enumerate(entry["rows"]):
             if row.get("answered"):
@@ -587,6 +668,7 @@ class PorslineV2Submitter(FormSubmitter):
                 )
                 continue
 
+            attempted[row_index] = column_index
             cell = page.locator(
                 f'[{_TAG}-q="{matrix_id}"][{_TAG}-row="{row_index}"]'
                 f'[{_TAG}-col="{column_index}"]'
@@ -598,14 +680,44 @@ class PorslineV2Submitter(FormSubmitter):
         # to register is the one failure mode that would otherwise reach the
         # platform as a required field left blank — and the form then refuses to
         # submit, several pages later, with nothing pointing back to the cause.
-        after = await _read_state(page)
-        current = next(
-            (q for q in after["questions"] if q["id"] == matrix_id and q["kind"] == "matrix"),
-            None,
-        )
+        # Rows we clicked that are still blank get one more click before the
+        # warning: a dispatch the SPA dropped is the usual cause, and it is
+        # the cheapest one to retry.
+        async def _current() -> dict[str, Any] | None:
+            after = await _read_state(page)
+            return next(
+                (q for q in after["questions"]
+                 if q["id"] == matrix_id and q["kind"] == "matrix"),
+                None,
+            )
+
+        current = await _current()
         if current is not None:
+            rows = current["rows"]
+            dropped = [
+                index for index in attempted
+                if index < len(rows) and not rows[index].get("answered")
+            ]
+            if dropped:
+                log.debug(
+                    "%s: matrix %s has %d clicked-but-unanswered row(s); "
+                    "clicking them again.", self.name, matrix_id, len(dropped),
+                )
+                for row_index in dropped:
+                    cell = page.locator(
+                        f'[{_TAG}-q="{matrix_id}"][{_TAG}-row="{row_index}"]'
+                        f'[{_TAG}-col="{attempted[row_index]}"]'
+                    ).first
+                    await self._click(cell, matrix_row_id(matrix_id, row_index))
+                current = await _current() or current
+                rows = current["rows"]
+
+            filled = sum(
+                1 for index in attempted
+                if index < len(rows) and rows[index].get("answered")
+            )
             blank = [
-                index for index, row in enumerate(current["rows"]) if not row.get("answered")
+                index for index, row in enumerate(rows) if not row.get("answered")
             ]
             if blank:
                 shown = ", ".join(str(i) for i in blank[:12])
@@ -643,15 +755,13 @@ class PorslineV2Submitter(FormSubmitter):
         if entry.get("answered"):
             return 0
         if answer is None:
-            log.debug("%s: no answer for choice question %s.", self.name, question_id)
+            log.warning("%s: no answer for choice question %s.", self.name, question_id)
             return 0
 
         target = normalize_for_match(answer)
         options = [normalize_for_match(option) for option in entry["options"]]
 
-        index = next((i for i, option in enumerate(options) if option == target), None)
-        if index is None:
-            index = self._fuzzy_index(target, options)
+        index = self._match_choice_index(target, options)
         if index is None:
             log.warning(
                 "%s: answer %r for %s matches none of %s.",
@@ -659,8 +769,42 @@ class PorslineV2Submitter(FormSubmitter):
             )
             return 0
 
-        radio = page.locator(f'[{_TAG}-q="{question_id}"][{_TAG}-i="{index}"]').first
-        return 1 if await self._click(radio, question_id) else 0
+        # Verify, don't trust the dispatch: a click the SPA drops leaves the
+        # radio unset, «بعدی» then pages past a required question, and the
+        # form is sent with it blank. One retry (tags are rewritten by the
+        # poll's re-read, so the locator is rebuilt for it).
+        for attempt in range(2):
+            radio = page.locator(f'[{_TAG}-q="{question_id}"][{_TAG}-i="{index}"]').first
+            if not await self._click(radio, question_id):
+                return 0
+            if await self._wait_answered(page, question_id):
+                return 1
+            if attempt == 0:
+                log.debug(
+                    "%s: choice for %s did not register first time; retrying.",
+                    self.name, question_id,
+                )
+        log.warning(
+            "%s: choice for %s did not register after two clicks; "
+            "leaving it blank.", self.name, question_id,
+        )
+        return 0
+
+    async def _wait_answered(self, page: Any, question_id: str) -> bool:
+        """True once the probe shows ``question_id`` answered — or gone.
+
+        Gone means the page moved on, which on this renderer follows a
+        registered answer; still present and unanswered is the dropped
+        click this exists to catch.
+        """
+        for _ in range(6):
+            state = await _read_state(page)
+            entry = next(
+                (q for q in state["questions"] if q["id"] == question_id), None)
+            if entry is None or entry.get("answered"):
+                return True
+            await page.wait_for_timeout(_POLL_MS)
+        return False
 
     async def _fill_checkbox(
         self, page: Any, entry: dict[str, Any], answer: str | None
@@ -682,9 +826,7 @@ class PorslineV2Submitter(FormSubmitter):
             target = normalize_for_match(part)
             if not target:
                 continue
-            index = next((i for i, option in enumerate(options) if option == target), None)
-            if index is None:
-                index = self._fuzzy_index(target, options)
+            index = self._match_choice_index(target, options)
             if index is None:
                 log.warning(
                     "%s: answer part %r for %s matches none of %s.",
@@ -698,6 +840,37 @@ class PorslineV2Submitter(FormSubmitter):
                 checked[index] = True
                 ticked += 1
         return 1 if ticked else 0
+
+    @staticmethod
+    def _strip_numbering(text: str) -> str:
+        """``text`` without a leading choice number, or itself if that is all it is.
+
+        A purely numeric label («۵» on a 1–7 scale) must survive intact —
+        stripping it to '' is what made those options unmatchable.
+        """
+        stripped = _NUMBERING.sub("", text, count=1).strip()
+        return stripped or text
+
+    @classmethod
+    def _match_choice_index(cls, target: str, options: list[str]) -> int | None:
+        """Which option ``target`` (both already normalized) refers to.
+
+        Exact first. Then exact again with any rendered choice number
+        stripped from BOTH sides, so «موافقم» finds a «1 موافقم» label (and
+        vice versa) deterministically, instead of through the fuzzy tier
+        whose 85-point bar a short option cannot clear. The tagger already
+        strips honest numbering; this tier covers what it cannot tell apart
+        from content (a global counter, a differently punctuated label).
+        Fuzzy last, as before.
+        """
+        for index, option in enumerate(options):
+            if option and option == target:
+                return index
+        stripped_target = cls._strip_numbering(target)
+        for index, option in enumerate(options):
+            if option and cls._strip_numbering(option) == stripped_target:
+                return index
+        return cls._fuzzy_index(target, options)
 
     @staticmethod
     def _fuzzy_index(target: str, options: list[str]) -> int | None:
@@ -722,9 +895,24 @@ class PorslineV2Submitter(FormSubmitter):
         question_id = entry["id"]
         answer = answers.get(question_id)
         if answer is None or not str(answer).strip():
+            log.warning("%s: no answer for text question %s.", self.name, question_id)
+            return 0
+        if entry.get("combobox"):
+            # Typing into a dropdown's search box only filters its menu;
+            # nothing is recorded until an option is clicked, and this
+            # renderer has no option-clicking path. Counted as filled, the
+            # answer was silently lost; say so instead.
+            log.warning(
+                "%s: question %s is a dropdown; typing the answer would "
+                "record nothing, so it is left blank.", self.name, question_id,
+            )
             return 0
         fields = entry.get("fields") or []
         if not fields:
+            log.warning(
+                "%s: text question %s has no field to type into.",
+                self.name, question_id,
+            )
             return 0
         if fields[0].get("value"):
             return 0
@@ -770,6 +958,21 @@ class PorslineV2Submitter(FormSubmitter):
         if state["hasSend"]:
             await self._finish(page)
             return False
+
+        filled_signature = self._filled_signature(page)["signature"]
+        if filled_signature is not None and state["signature"] != filled_signature:
+            # The renderer turned the page itself when the last answer
+            # landed — on auto-advance forms (digital_empathy_marital_fa)
+            # every answer moves to the next question unaided. Clicking
+            # «بعدی» now would skip the question just landed on, leaving
+            # every other question blank while the walk looks healthy.
+            # Report the move; the loop fills the page already showing.
+            log.debug(
+                "%s: form advanced on its own after filling (%s -> %s); "
+                "not clicking further.", self.name,
+                filled_signature or "(none)", state["signature"] or "(none)",
+            )
+            return True
 
         if state["hasConfirm"]:
             # «ادامه» validates the group and stays on the same page, relabelling
@@ -824,6 +1027,13 @@ class PorslineV2Submitter(FormSubmitter):
         from playwright.async_api import Error as PlaywrightError
 
         for attempt in range(1, _NAV_ATTEMPTS + 1):
+            if attempt > 1:
+                # The previous click may have landed after its wait already
+                # gave up (a slow SPA turn outliving the poll): the page has
+                # moved, and clicking again would skip the page it moved to.
+                now = await _read_state(page)
+                if now["signature"] != signature or now["hasSend"]:
+                    return True
             target = page.locator(selector).first
             try:
                 await target.click(force=True, timeout=15_000)
@@ -899,6 +1109,27 @@ class PorslineV2Submitter(FormSubmitter):
                 "re-running this file."
             )
         refused = [f"{s} {w.url}" for w, s in state["writes"] if s is not None and s >= 300]
+        # Name what the final page still shows unanswered (the review screen
+        # lists exactly those) before the generic verdict below: the walk's
+        # own filled count cannot be trusted over the platform's, and the
+        # receipt screenshot is a poor search index when this stays unnamed.
+        try:
+            showing = await _read_state(page)
+            unanswered = [
+                q["id"] for q in showing["questions"]
+                if (q["kind"] == "matrix"
+                    and any(not r.get("answered") for r in q.get("rows", [])))
+                or (q["kind"] == "text"
+                    and not any(f.get("value") for f in q.get("fields", [])))
+                or (q["kind"] == "choice" and not q.get("answered"))
+            ]
+            if unanswered:
+                log.warning(
+                    "%s: question(s) still unanswered on the final page: %s",
+                    self.name, ", ".join(unanswered),
+                )
+        except Exception as exc:  # diagnostics only; never mask the verdict
+            log.debug("%s: could not probe the final page: %s", self.name, exc)
         log.warning(
             "%s: no confirmation after the send click (send button %s; refused: %s).",
             self.name, "still showing" if await self._send_visible(page) else "gone",

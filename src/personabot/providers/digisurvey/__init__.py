@@ -107,15 +107,44 @@ class DigiSurveySubmitter(FormSubmitter):
         for question in _parse(await page.content()):
             value = answers.get(question.question_id)
             if value is None:
+                if question.options or question.type is QuestionType.TEXT:
+                    log.warning(
+                        "No answer for question %s; leaving it blank.",
+                        question.question_id,
+                    )
                 continue
             scope = page.locator(f"div.question[data-id={question.question_id!r}]")
             try:
                 choices = scope.locator("label")
                 if question.options and await choices.count():
-                    target = choices.filter(has_text=exact_text(value)).first
-                    if await target.count():
-                        await target.click(force=True, timeout=10_000)
+                    # A CHECKBOX answer joins its choices with " | ". Filtered
+                    # as one exact label the whole string matched nothing, so
+                    # the question was passed over silently and sent blank.
+                    parts = (
+                        [part.strip() for part in value.split("|") if part.strip()]
+                        if question.type is QuestionType.CHECKBOX
+                        else [value]
+                    )
+                    ticked = 0
+                    for part in parts:
+                        target = choices.filter(has_text=exact_text(part)).first
+                        if await target.count():
+                            await target.click(force=True, timeout=10_000)
+                            ticked += 1
+                        else:
+                            log.warning(
+                                "Answer %r matches none of %s's options %s.",
+                                part, question.question_id,
+                                [option.value for option in question.options],
+                            )
+                    if ticked:
                         filled += 1
+                    continue
+                if question.options:
+                    log.warning(
+                        "Question %s has options but no labels to click.",
+                        question.question_id,
+                    )
                     continue
                 field = scope.locator("input[type='text'], textarea").first
                 if await field.count():

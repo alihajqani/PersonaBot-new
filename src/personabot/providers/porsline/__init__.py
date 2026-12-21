@@ -724,8 +724,8 @@ class PorslineSubmitter(FormSubmitter):
                             answer, question_id, entry["options"],
                         )
                         continue
-                    await self._select_choice(page, question_id, index)
-                    filled += 1
+                    if await self._select_and_verify(page, question_id, index):
+                        filled += 1
                 elif entry.get("combobox"):
                     # Must come before `inputs`: filling the search box alone
                     # records nothing, and the form bounces back to this
@@ -754,6 +754,15 @@ class PorslineSubmitter(FormSubmitter):
                         )
                     await field.first.fill(answer, timeout=10_000)
                     filled += 1
+                else:
+                    # A matrix (extraction warns it is not answerable on this
+                    # renderer) or a layout this probe cannot address. Falling
+                    # through silently submitted it blank.
+                    log.warning(
+                        "Question %s has an answer but no control this "
+                        "provider can fill (matrix or unsupported layout); "
+                        "leaving it blank.", question_id,
+                    )
             except PlaywrightError as exc:
                 log.warning("Could not fill %s: %s", question_id, exc)
 
@@ -785,6 +794,56 @@ class PorslineSubmitter(FormSubmitter):
             timeout=10_000
         )
         return True
+
+    @staticmethod
+    async def _wait_radio_registered(page: Any, question_id: str) -> bool:
+        """True once the clicked choice shows as answered (or the page moved on).
+
+        A click that lands mid-transition is silently dropped by the SPA, and
+        nothing downstream notices: ``advance`` waits for the auto-advance,
+        gives up, clicks «بعدی» past the still-blank required question, and
+        Porsline lets the run submit it empty. Reading ``aria-checked`` back
+        is the only evidence the click took. The question vanishing from the
+        probe counts too — answering auto-advances, so a dropped click is
+        the only way it is still here, unanswered.
+        """
+        from playwright.async_api import Error as PlaywrightError
+
+        for _ in range(_CHECK_TIMEOUT_MS // _POLL_MS):
+            try:
+                state = await _read_state(page)
+            except PlaywrightError:
+                await page.wait_for_timeout(_POLL_MS)
+                continue
+            entry = next(
+                (q for q in state["questions"] if q["id"] == question_id), None)
+            if entry is None or entry.get("answered"):
+                return True
+            await page.wait_for_timeout(_POLL_MS)
+        return False
+
+    @classmethod
+    async def _select_and_verify(cls, page: Any, question_id: str, index: int) -> bool:
+        """Click a radio choice and check it registered, retrying once.
+
+        The retry is safe for radios (unlike checkboxes, a second click on a
+        selected radio changes nothing) and is only reached when the probe
+        still shows the question unanswered.
+        """
+        for attempt in range(2):
+            await cls._select_choice(page, question_id, index)
+            if await cls._wait_radio_registered(page, question_id):
+                return True
+            if attempt == 0:
+                log.debug(
+                    "Question %s: first click did not register; clicking again.",
+                    question_id,
+                )
+        log.warning(
+            "Question %s: the choice did not register after two clicks; "
+            "it will be left blank.", question_id,
+        )
+        return False
 
     @staticmethod
     async def _select_choice(page: Any, question_id: str, index: int) -> None:

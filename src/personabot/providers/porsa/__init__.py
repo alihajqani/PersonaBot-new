@@ -107,6 +107,13 @@ _TYPE_MAP = {
     "matrixMultipleChoice": QuestionType.CHECKBOX,
 }
 
+#: Probe `data-type` values whose answer names several choices ("A | B").
+#: Extraction has always typed these CHECKBOX; the submitter matched the whole
+#: joined string against single options, matched nothing, and sent the
+#: question blank — a multi-select static answer (information sources and
+#: the like) can never equal one option label.
+_MULTI_TYPES = frozenset({"multipleChoice", "matrixMultipleChoice"})
+
 _SUCCESS_TEXTS = (
     "با موفقیت",
     "سپاسگزاریم",
@@ -228,6 +235,9 @@ _PROBE = """
       answered: listMode
         ? !!(box.querySelector('select') || {}).value
         : controls.some((c) => c.checked),
+      // Per-option state, so a checkbox fill never clicks a box that is
+      // already ticked — a second click would clear it.
+      checked: controls.map((c) => c.checked),
       flagged: box.classList.contains('boder-danger'),
       optional: box.classList.contains('valueCanBeEmpty')
              || box.classList.contains('conditionalValueCanBeEmpty'),
@@ -269,6 +279,7 @@ _PROBE = """
         fieldCount: fields.length,
         name: rowName,
         answered: controls.some((c) => c.checked),
+        checked: controls.map((c) => c.checked),
         flagged: box.classList.contains('boder-danger'),
         optional: box.classList.contains('valueCanBeEmpty')
                || box.classList.contains('conditionalValueCanBeEmpty'),
@@ -631,6 +642,9 @@ class PorsaSubmitter(FormSubmitter):
                     )
                     filled += 1
                 elif entry["optionCount"]:
+                    if entry.get("type") in _MULTI_TYPES:
+                        filled += await self._fill_multiple(page, entry, answer)
+                        continue
                     index = _match_option(answer, entry["options"])
                     if index is None:
                         log.warning(
@@ -682,6 +696,39 @@ class PorsaSubmitter(FormSubmitter):
             await page.locator(f'input[name="{name}"]').nth(index).evaluate(
                 "element => element.click()"
             )
+
+    async def _fill_multiple(self, page: Any, entry: dict[str, Any], answer: str) -> int:
+        """Tick every choice a checkbox answer names. 1 if any part matched.
+
+        The answer joins its choices with " | " (a static multi-select) or
+        names one (a construct item). A box already ticked is left alone:
+        clicking a checkbox twice clears it, and ``fill_page`` runs again on
+        the same page whenever an advance is refused.
+        """
+        question_id = entry["id"]
+        options: list[str] = entry["options"]
+        checked = list(entry.get("checked") or [False] * len(options))
+        matched_any = False
+
+        for part in str(answer).split("|"):
+            part = part.strip()
+            if not part:
+                continue
+            index = _match_option(part, options)
+            if index is None:
+                log.warning(
+                    "Answer part %r matches none of %s's options %s.",
+                    part, question_id, options,
+                )
+                continue
+            matched_any = True
+            if index < len(checked) and checked[index]:
+                continue
+            await self._select_choice(page, entry["name"], index)
+            if index < len(checked):
+                checked[index] = True
+
+        return 1 if matched_any else 0
 
     async def advance(self, page: Any) -> bool:
         from playwright.async_api import Error as PlaywrightError
