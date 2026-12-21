@@ -1,0 +1,432 @@
+# =============================================================================
+# Client: zahra_gheytasi — form 2 of 2.
+# BATCH «payamnoor» (2026-12-03): a NEW sample on the same two live forms,
+# separate from the 83 Asadabad respondents (worktrees *_asadabad_fa).
+# Brief from the researcher (via user, 2026-12-03): 75 people, the SAME people
+# fill both forms; men and women (user: 60 / 40); all at «دانشگاه پیام نور»;
+# all live «منزل با خانواده» (no dormitory); کاردانی and کارشناسی; age 20-30;
+# single 70 / married 30; profile = a mix of the Asadabad profile and an
+# ordinary student (means halved); varied fields; varied cities, not Asadabad.
+# Answering model: DeepSeek via TokenRouter (as arefeh_kordi). Submit nothing
+# without the user's explicit go.
+#
+# Live form: https://survey.porsline.ir/s/Z9gU7CLX (Porsline classic, one
+# question per page, no skip logic).
+#
+# The SAME 75 respondents fill both of this client's forms (researcher,
+# 2026-11-09). Personas are generated in the sibling worktree
+# digital_health_media_literacy_ai_attitude_payamnoor_fa and copied into this
+# survey's personas/ folder; never run phase 2 here. The `population:` block
+# below is a byte-identical copy of the one there (between the POPULATION
+# markers), so every persona's traits mean the same thing in both forms.
+#
+# Researcher's brief: see the sibling survey.yaml.
+#
+# Instrument, as read off the extracted schema (73 questions):
+#   10 demographics, same as form 1 (option strings differ slightly: «۳ــــ۵
+#      ساعت», «۳ـــ۵ ساغت»)                                -> static_answers
+#   63 five-point agree items, all worded positively toward their construct,
+#      in blocks of six read off the item content (the form gives no titles):
+#      social influence, hedonic motivation, emotional bond / humanlike
+#      responses, compatibility, transparency, interaction quality,
+#      performance, ease of use, anxiety 3 + frustration 6, continuance 3 +
+#      recommendation 3. Items say «این فناوری»; taken to mean the AI tools the
+#      respondent uses (no intro text was found; researcher not asked back).
+#      One item lists «کاملا موافقم» before «موافقم»; the middle option is
+#      «تا حدودی» up to item 49 and «تاحدودی» after.
+# =============================================================================
+version: 2
+id: ai_use_intention_payamnoor_fa
+locale: fa
+title: "قصد استفاده از هوش مصنوعی در دانشجویان پیام نور"
+
+form:
+  provider: porsline
+  url: https://survey.porsline.ir/s/Z9gU7CLX
+  # One question per page: above the question count (73).
+  max_pages: 400
+  # User 2026-11-11: each response 11-16 min, a random pause per question.
+  pacing:
+    duration_minutes: [11, 16]
+
+prompt:
+  role: "یک دانشجوی کاردانی یا کارشناسی دانشگاه پیام نور"
+  # Unused here (personas come from the sibling form) but kept for `validate`.
+  study_context: >-
+    پاسخ‌دهندگان این مطالعه دانشجوهای ۲۰ تا ۳۰ ساله‌ی کاردانی و کارشناسی دانشگاه پیام نور
+    در شهرهای مختلف ایران هستند؛ هم آقا و هم خانم. همه‌شان در خانه‌ی خانواده زندگی می‌کنند و
+    خوابگاهی نیستند. بیشترشان مجردند و بقیه متأهل‌اند و با همسر (و گاهی فرزند) در کنار خانواده
+    زندگی می‌کنند. بعضی‌شان کار هم می‌کنند و درس‌خواندن در پیام نور را با زندگی و کارشان
+    هماهنگ می‌کنند. وضع مالی‌شان معمولاً متوسط است. روزی چند ساعت با گوشی‌اند (شبکه‌های اجتماعی،
+    پیام‌رسان‌ها، ویدیو) و کامپیوتر برایشان کم‌تر کاربرد دارد. بیشترشان از ابزارهای هوش مصنوعی مثل
+    ChatGPT، DeepSeek یا Gemini برای درس، ترجمه، تحقیق و کارهای روزمره استفاده می‌کنند؛ بعضی کار
+    با آن را راحت و بعضی سخت می‌دانند (فیلترشکن، ثبت‌نام، نوشتن درخواست درست، انگلیسی و جواب‌های
+    گاهی نادرست)، ولی بیشترشان می‌دانند که هوش مصنوعی درس و زندگی‌شان را بهتر می‌کند.
+    پرسش‌های این فرم درباره‌ی تجربه و قصد ادامه‌ی استفاده از هوش مصنوعی است.
+  answer_rules:
+    - >-
+      در این پرسش‌نامه «این فناوری» یعنی ابزارهای هوش مصنوعی‌ای که خودت استفاده می‌کنی
+      (همان‌هایی که در مشخصاتت آمده، مثل ChatGPT یا DeepSeek). هر جمله را درباره‌ی تجربه‌ی
+      خودت با همین ابزارها جواب بده.
+    - >-
+      سطح‌هایی که برایت نوشته شده نسبت به دانشجوهای هم‌سن تو در دانشگاه‌های ایران است،
+      نه نسبت به وسط فهرست گزینه‌ها. همه‌ی بخش‌ها پنج گزینه از «کاملا مخالفم» تا «کاملا
+      موافقم» دارند (گزینه‌ی وسط «تا حدودی» است؛ در یک جمله «موافقم» بعد از «کاملا موافقم»
+      آمده، پس با معنا انتخاب کن، نه با جای گزینه):
+      «خیلی پایین»: بیشتر «کاملا مخالفم» و «مخالفم».
+      «پایین»: بیشتر «مخالفم»، گاهی «کاملا مخالفم» یا «تا حدودی».
+      «کمی پایین»: بیشتر «مخالفم» و «تا حدودی».
+      «متوسط»: بیشتر «تا حدودی»، گاهی «موافقم» یا «مخالفم».
+      «کمی بالا»: بیشتر «تا حدودی» و «موافقم».
+      «بالا»: بیشتر «موافقم»، گاهی «کاملا موافقم».
+      «خیلی بالا»: بیشتر «موافقم» و «کاملا موافقم».
+    - >-
+      سطح هر بخش فقط حال‌وهوای کلی توست. هر جمله را جداگانه با زندگی خودت بسنج: بعضی جمله‌ها
+      با وضع تو جور نیستند یا منظورشان را درست نمی‌فهمی و جوابشان از بقیه‌ی همان بخش دور
+      می‌افتد. همه‌ی گویه‌های یک بخش را با یک گزینه جواب نده؛ معمولاً در هر بخش دو یا سه
+      گزینه‌ی مختلف انتخاب می‌کنی. وقتی مطمئن نیستی، گزینه‌ی وسط هم طبیعی است.
+  scenario_preamble: ""
+
+# ===== POPULATION (shared; keep identical in ai_use_intention_payamnoor_fa) =====
+population:
+  # Seed chosen 2026-12-03 by sampling seeds in code (output/seed_search.py):
+  # men 45 / women 30, married 23, every age 20-30 at least 4 times, careless 3,
+  # trait means within 0.16 of design.
+  seed: 20262419
+
+  # One model for BOTH forms, since the same people fill both. No model from
+  # the researcher; titles give the hypotheses: digital health literacy and
+  # media literacy relate positively to attitude toward AI (form 1); the
+  # adoption antecedents relate to continuance / recommendation intention,
+  # anxiety and frustration negatively (form 2). Factors:
+  #   G general digital / information competence   H health-information skill
+  #   M critical media stance                       K AI competence
+  #   V valuing AI                                  N negative affect about AI
+  #   E social and emotional engagement with AI
+  # Implied latent correlations of the total scores (scratchpad model check,
+  # 2026-11-09): DHL~attitude 0.47-0.52, ML~attitude 0.36-0.43, AI literacy~
+  # attitude 0.49-0.52, DHL~ML 0.52; intention ~ performance 0.53, hedonic
+  # 0.54, interaction 0.55, social 0.44, ease 0.37, anxiety -0.31,
+  # frustration -0.21. Attenuation by the answering step roughly halves these
+  # at the item level; at N=75, r >= 0.23 is significant.
+  # `mean` places this sample against students in general (the bands'
+  # reference). Researcher 2026-12-03: «mix of both» profiles, so every mean
+  # of the Asadabad profile is HALVED (AI useful but hard to use, phone-heavy).
+  latent_model:
+    common_factors: [G, H, M, K, V, N, E]
+    dimensions:
+      # --- form 1: digital health literacy (DHLI) ---
+      dh_operational:
+        loadings: {G: 0.60, H: 0.30, K: 0.12, V: 0.20}
+        mean: 0.2
+        label: "کار با دکمه‌ها، لینک‌ها، کیبورد و ماوس در سایت‌ها برای رسیدن به اطلاعات"
+      dh_navigation:
+        loadings: {G: 0.60, H: 0.30, K: 0.12, V: 0.20}
+        mean: 0.15
+        label: "گم نشدن در سایت‌ها: برگشتن، پیدا کردن مسیر درست و گشتن بدون سردرگمی"
+      dh_search:
+        loadings: {G: 0.60, H: 0.38, V: 0.20}
+        mean: 0.1
+        label: "جست‌وجوی اطلاعات در اینترنت: انتخاب کلمه‌های درست و پیدا کردن اطلاعات دقیق و بهترینشان"
+      dh_reliability:
+        loadings: {G: 0.56, H: 0.36, M: 0.22, V: 0.15}
+        mean: -0.05
+        label: "سنجیدن اعتبار اطلاعات اینترنتی: تشخیص اطلاعات معتبر یا تجاری و چک کردن آن با چند سایت"
+      dh_relevance:
+        loadings: {G: 0.55, H: 0.45, V: 0.20}
+        mean: 0.05
+        label: "تشخیص اینکه کدام اطلاعات اینترنتی به درد زندگی و سلامت خودش می‌خورد و به کار بردنش در تصمیم‌های سلامت"
+      dh_content:
+        loadings: {G: 0.50, H: 0.42, V: 0.15}
+        label: "نوشتن و بیان سؤال، نظر و پیام درباره‌ی سلامت در فضای دیجیتال"
+      dh_privacy:
+        loadings: {G: 0.50, H: 0.32, M: 0.15, V: 0.10}
+        label: "مراقبت از حریم خصوصی خودش و دیگران در اینترنت و شبکه‌ها"
+      # --- form 1: media literacy ---
+      ml_critical:
+        loadings: {G: 0.55, M: 0.55, V: 0.28}
+        label: "نگاه آگاهانه و انتقادی به رسانه‌ها: دیدن هدف‌های پنهان، سانسور و منافع سایت‌ها، شبکه‌ها، بازی‌ها و تبلیغات، و گزینش آگاهانه‌ی برنامه‌ها"
+      ml_autonomy:
+        loadings: {G: 0.45, M: 0.45, N: -0.15, V: 0.15}
+        mean: -0.05
+        label: "مستقل ماندن در برابر رسانه‌ها: وابسته نشدن به اینترنت و تلویزیون، سردرگم نشدن در خبرها و تحلیل خبر بدون تکیه به حرف جامعه"
+      # --- form 1: AI literacy (MAILS) ---
+      ai_use:
+        loadings: {G: 0.38, K: 0.52, V: 0.38}
+        label: "به کار بردن ابزارهای هوش مصنوعی در کارهای روزمره و درس"
+      ai_know:
+        loadings: {G: 0.40, K: 0.62, V: 0.15}
+        mean: -0.15
+        label: "آشنایی با مفهوم‌ها، تعریف‌ها، محدودیت‌ها، مزایا و کاربردهای هوش مصنوعی"
+      ai_detect:
+        loadings: {G: 0.42, K: 0.48, M: 0.18}
+        label: "تشخیص اینکه کجا با هوش مصنوعی سروکار دارد و فرقش با انسان واقعی"
+      ai_ethics:
+        loadings: {G: 0.38, K: 0.42, M: 0.30, V: 0.10}
+        label: "سنجیدن پیامدهای اجتماعی و اخلاقی استفاده از هوش مصنوعی"
+      ai_create:
+        loadings: {G: 0.20, K: 0.60}
+        mean: -0.5
+        label: "برنامه‌نویسی، طراحی و ساختن برنامه‌های هوش مصنوعی"
+      ai_problem:
+        loadings: {G: 0.32, K: 0.62, N: -0.18}
+        mean: -0.25
+        label: "حل کردن مشکل‌ها و کارهای پیچیده با هوش مصنوعی به‌تنهایی و اعتماد به مهارت خودش در آن"
+      ai_learn:
+        loadings: {G: 0.32, K: 0.58, V: 0.25}
+        mean: -0.2
+        label: "به‌روز ماندن با ابزارها و نوآوری‌های تازه‌ی هوش مصنوعی"
+      ai_emotion:
+        loadings: {G: 0.15, K: 0.38, N: -0.45}
+        mean: -0.1
+        label: "آرام ماندن و کنترل ناامیدی، اضطراب یا هیجان موقع کار با هوش مصنوعی"
+      # --- form 1: attitude toward AI ---
+      att_positive:
+        loadings: {G: 0.50, K: 0.22, V: 0.58}
+        mean: 0.4
+        label: "دید مثبت به هوش مصنوعی: مفید دانستنش، ساده‌تر شدن کارها و بهتر شدن زندگی با آن و استقبال از آن"
+      att_concern:
+        loadings: {G: -0.12, M: 0.12, N: 0.62, V: -0.18}
+        mean: 0.05
+        label: "نگرانی از هوش مصنوعی: گرفتن شغل‌ها، کم شدن ارتباط انسانی، تصمیم‌گیری به جای انسان و بیشتر شدن نابرابری"
+      att_indiff:
+        loadings: {G: -0.32, K: -0.22, V: -0.50, N: 0.10}
+        mean: -0.25
+        label: "بی‌تفاوتی به هوش مصنوعی: نه تمایلی به استفاده دارد نه به نکردنش، مزایا و معایبش را نمی‌داند و ضروری‌اش نمی‌داند"
+      # --- form 2: AI adoption and continuance ---
+      social:
+        loadings: {G: 0.10, V: 0.38, E: 0.50}
+        mean: 0.05
+        label: "نظر و تشویق دیگران: دوستان، هم‌کلاسی‌ها، خانواده و فضای مجازی درباره‌ی استفاده‌اش از هوش مصنوعی"
+      hedonic:
+        loadings: {V: 0.50, E: 0.50, N: -0.10}
+        label: "لذت و سرگرمی کار با هوش مصنوعی: خوشحالی، استراحت و فراموش کردن نگرانی‌ها با آن"
+      emotional:
+        loadings: {V: 0.25, E: 0.62}
+        mean: -0.2
+        label: "پیوند احساسی با هوش مصنوعی: حس نزدیکی و اینکه جواب‌هایش طبیعی، گرم و شخصی است"
+      compat:
+        loadings: {G: 0.22, K: 0.40, V: 0.42}
+        mean: -0.05
+        label: "جور بودن هوش مصنوعی با گوشی، دستگاه‌ها، برنامه‌ها و روال کار و زندگی‌اش"
+      transparency:
+        loadings: {G: 0.20, K: 0.52, V: 0.28, N: -0.12}
+        mean: -0.25
+        label: "روشن بودن طرز کار هوش مصنوعی برایش: فهمیدن اینکه چطور کار می‌کند و با داده‌هایش چه می‌کند و پیدا کردن قابلیت‌هایش"
+      interaction:
+        loadings: {K: 0.30, V: 0.58, E: 0.20, N: -0.12}
+        label: "کیفیت تعامل با هوش مصنوعی: روان، سریع، دقیق و متناسب با نیازش"
+      performance:
+        loadings: {G: 0.25, V: 0.70}
+        mean: 0.45
+        label: "سودمندی هوش مصنوعی برایش: سریع‌تر و راحت‌تر شدن کارها، صرفه‌جویی در وقت و انرژی و رسیدن به هدف‌ها"
+      ease:
+        loadings: {G: 0.20, K: 0.58, V: 0.30, N: -0.25}
+        mean: -0.4
+        label: "آسانی کار با هوش مصنوعی: یاد گرفتن و استفاده از آن بدون زحمت و پیچیدگی"
+      anxiety:
+        loadings: {K: -0.35, V: -0.15, N: 0.62}
+        mean: 0.2
+        label: "اضطراب و نگرانی موقع استفاده از هوش مصنوعی و ترس از اشتباه کردن یا درست استفاده نکردن"
+      frustration:
+        loadings: {K: -0.15, V: -0.12, N: 0.58, E: 0.12}
+        mean: 0.2
+        label: "دلخوری و بی‌صبری وقتی هوش مصنوعی درست جواب نمی‌دهد، کند است، خطا می‌کند یا کار تکراری می‌خواهد"
+      continuance:
+        loadings: {G: 0.10, K: 0.22, V: 0.68, E: 0.18, N: -0.25}
+        mean: 0.25
+        label: "قصد ادامه‌ی استفاده از هوش مصنوعی، با نسخه‌های تازه و در بلندمدت"
+      recommend:
+        loadings: {V: 0.60, E: 0.35, N: -0.18}
+        mean: 0.15
+        label: "تمایل به توصیه‌ی هوش مصنوعی به دوستان و دیگران و گفتن از تجربه‌اش"
+
+  bands:
+    cuts:   [-1.5, -0.9, -0.35, 0.35, 0.9, 1.5]
+    labels: ["خیلی پایین", "پایین", "کمی پایین", "متوسط", "کمی بالا", "بالا", "خیلی بالا"]
+
+  response_style:
+    acquiescence:     {dist: normal, mu: 0.0, sigma: 0.40}
+    extreme_response: {dist: normal, mu: 0.0, sigma: 0.40}
+    careless:         {dist: bernoulli, p: 0.04}
+
+  demographics:
+    - {name: gender, dist: categorical, choices: [["مرد", 0.60], ["زن", 0.40]]}
+    - {name: age, dist: uniform_int, low: 20, high: 30}
+    - {name: university, dist: constant, value: "دانشگاه پیام نور"}
+    # Associate (کاردانی) more likely among the youngest.
+    - name: degree
+      dist: conditional
+      cases:
+        - {when: "age <= 22", dist: categorical, choices: [["کاردانی", 0.45], ["کارشناسی", 0.55]]}
+        - {when: "age <= 26", dist: categorical, choices: [["کاردانی", 0.20], ["کارشناسی", 0.80]]}
+        - {default: true, dist: categorical, choices: [["کاردانی", 0.12], ["کارشناسی", 0.88]]}
+    # Not asked by the forms; shapes the persona. The more AI-capable tenth
+    # mostly study computer or electrical engineering (ai_create mean is -0.5).
+    - name: field
+      dist: conditional
+      cases:
+        - when: "z.ai_create > 0.0"
+          dist: categorical
+          choices: [["مهندسی کامپیوتر", 0.50], ["مهندسی برق", 0.15], ["ریاضی", 0.10], ["مهندسی صنایع", 0.10], ["مهندسی عمران", 0.15]]
+        - default: true
+          dist: categorical
+          choices: [["حسابداری", 0.13], ["مدیریت بازرگانی", 0.10], ["علوم تربیتی", 0.10], ["روان‌شناسی", 0.10], ["زبان و ادبیات فارسی", 0.08],
+                    ["مهندسی کامپیوتر", 0.05], ["مهندسی عمران", 0.06], ["حقوق", 0.07], ["علوم اجتماعی", 0.06], ["آموزش ابتدایی", 0.07],
+                    ["الهیات و معارف اسلامی", 0.06], ["تربیت بدنی", 0.06], ["جغرافیا", 0.03], ["علوم کامپیوتر", 0.03]]
+    # Part-time and mature students: older students are further along or have
+    # been enrolled for many terms.
+    - name: semester
+      dist: conditional
+      cases:
+        - when: "degree == 'کاردانی'"
+          dist: categorical
+          choices: [["ترم ۱", 0.20], ["ترم ۲", 0.25], ["ترم ۳", 0.25], ["ترم ۴", 0.20], ["ترم ۵", 0.10]]
+        - when: "age <= 23"
+          dist: categorical
+          choices: [["ترم ۱", 0.15], ["ترم ۲", 0.20], ["ترم ۳", 0.20], ["ترم ۴", 0.15], ["ترم ۵", 0.15], ["ترم ۶", 0.15]]
+        - default: true
+          dist: categorical
+          choices: [["ترم ۳", 0.10], ["ترم ۴", 0.15], ["ترم ۵", 0.15], ["ترم ۶", 0.20], ["ترم ۷", 0.15], ["ترم ۸", 0.15], ["ترم ۹", 0.10]]
+    # Single 70 / married 30 overall (researcher 2026-12-03); rises with age.
+    - name: marital
+      dist: conditional
+      cases:
+        - {when: "age <= 22", dist: categorical, choices: [["مجرد", 0.92], ["متأهل", 0.08]]}
+        - {when: "age <= 25", dist: categorical, choices: [["مجرد", 0.74], ["متأهل", 0.26]]}
+        - {when: "age <= 28", dist: categorical, choices: [["مجرد", 0.60], ["متأهل", 0.40]]}
+        - {default: true, dist: categorical, choices: [["مجرد", 0.48], ["متأهل", 0.52]]}
+    # Everyone lives with family, nobody in a dormitory (researcher).
+    - {name: residence, dist: constant, value: "منزل با خانواده"}
+    - name: city
+      dist: categorical
+      choices: [["تهران", 0.07], ["اصفهان", 0.06], ["مشهد", 0.06], ["شیراز", 0.05], ["تبریز", 0.05], ["کرج", 0.05], ["اهواز", 0.05],
+                ["قم", 0.03], ["کرمانشاه", 0.04], ["رشت", 0.04], ["ساری", 0.04], ["ارومیه", 0.03], ["زاهدان", 0.02], ["یزد", 0.03],
+                ["کرمان", 0.04], ["همدان", 0.05], ["اراک", 0.04], ["بوشهر", 0.02], ["سنندج", 0.03], ["خرم‌آباد", 0.04], ["گرگان", 0.03],
+                ["قزوین", 0.03], ["بندرعباس", 0.03], ["دزفول", 0.02], ["ملایر", 0.02], ["زنجان", 0.03]]
+    - name: living_with
+      dist: conditional
+      cases:
+        - when: "marital == 'متأهل'"
+          dist: categorical
+          choices: [["با همسرش و پدر و مادرش در یک خانه", 0.35], ["با همسر و فرزندش در طبقه‌ی بالای خانه‌ی پدری", 0.30], ["با همسر و فرزندش در منزل خودشان، نزدیک خانواده", 0.35]]
+        - default: true
+          dist: categorical
+          choices: [["با پدر و مادر و خواهر و برادرش", 0.55], ["با پدر و مادر و یک خواهر یا برادر", 0.25], ["با پدر و مادر", 0.20]]
+    # Half-way between the Asadabad profile (many hours on the phone, little on
+    # a computer, moderate money) and an ordinary student.
+    - name: phone_daily
+      dist: categorical
+      choices: [["۱ تا ۳ ساعت", 0.17], ["۳ تا ۵ ساعت", 0.43], ["بیش از ۵ ساعت", 0.40]]
+    - name: computer_daily
+      dist: conditional
+      cases:
+        - when: "field == 'مهندسی کامپیوتر' or field == 'مهندسی برق' or field == 'علوم کامپیوتر'"
+          dist: categorical
+          choices: [["کمتر از ۱ ساعت", 0.15], ["۱ تا ۳ ساعت", 0.40], ["۳ تا ۵ ساعت", 0.30], ["بیش از ۵ ساعت", 0.15]]
+        - default: true
+          dist: categorical
+          choices: [["کمتر از ۱ ساعت", 0.45], ["۱ تا ۳ ساعت", 0.37], ["۳ تا ۵ ساعت", 0.15], ["بیش از ۵ ساعت", 0.03]]
+    - name: financial_satisfaction
+      dist: categorical
+      choices: [["کم", 0.20], ["متوسط", 0.65], ["زیاد", 0.15]]
+    # Written into the free-text question; Persian letters, spaces and «و» only,
+    # in case the field validates Persian-only input.
+    - name: social_media
+      dist: categorical
+      choices: [["اینستاگرام و تلگرام و ایتا", 0.16], ["اینستاگرام و تلگرام", 0.14], ["اینستاگرام و تلگرام و واتساپ", 0.12],
+                ["تلگرام و ایتا", 0.08], ["اینستاگرام و ایتا", 0.07], ["اینستاگرام", 0.07], ["اینستاگرام و یوتیوب و تلگرام", 0.07],
+                ["تلگرام و اینستاگرام و روبیکا", 0.06], ["اینستاگرام و تلگرام و ایتا و بله", 0.06], ["واتساپ و اینستاگرام", 0.05],
+                ["تلگرام", 0.04], ["اینستاگرام و تلگرام و ایکس", 0.04], ["ایتا و روبیکا و اینستاگرام", 0.04]]
+    - name: ai_tools
+      dist: categorical
+      choices: [["ChatGPT", 0.30], ["ChatGPT و DeepSeek", 0.25], ["DeepSeek", 0.12], ["ChatGPT و Gemini", 0.12],
+                ["Gemini", 0.06], ["ChatGPT و DeepSeek و Gemini", 0.08], ["Copilot و ChatGPT", 0.07]]
+    - name: ai_frequency
+      dist: conditional
+      cases:
+        - {when: "z.ai_use > 0.6", dist: categorical, choices: [["تقریباً هر روز", 0.65], ["چند بار در هفته", 0.35]]}
+        - {when: "z.ai_use > -0.6", dist: categorical, choices: [["تقریباً هر روز", 0.20], ["چند بار در هفته", 0.55], ["هفته‌ای یکی دو بار", 0.25]]}
+        - {default: true, dist: categorical, choices: [["چند بار در هفته", 0.30], ["هفته‌ای یکی دو بار", 0.45], ["چند بار در ماه، بیشتر برای تکلیف‌ها", 0.25]]}
+# ===== END POPULATION =====
+
+static_answers:
+  - {name: age, match: {question_id: "50090662"}, value: "{{ persona.demographics.age }}", exclude_from_psychometrics: true}
+  - {name: university, match: {question_id: "50090670"}, value: "دانشگاه پیام نور", exclude_from_psychometrics: true}
+  - {name: gender, match: {question_id: "50090675"}, value: "{{ persona.demographics.gender }}", exclude_from_psychometrics: true}
+  - {name: degree, match: {question_id: "50090937"}, value: "{{ persona.demographics.degree }}", exclude_from_psychometrics: true}
+  - {name: marital, match: {question_id: "50090945"}, value: "{{ persona.demographics.marital }}", exclude_from_psychometrics: true}
+  - {name: residence, match: {question_id: "50090954"}, value: "{{ persona.demographics.residence }}", exclude_from_psychometrics: true}
+  - name: computer_daily
+    match: {question_id: "50090980"}
+    value: "{{ {'کمتر از ۱ ساعت': 'کمتر از ۱ ساعت', '۱ تا ۳ ساعت': '۱ـــ۳ ساعت', '۳ تا ۵ ساعت': '۳ــــ۵ ساعت', 'بیش از ۵ ساعت': 'بیش از ۵ ساعت'}[persona.demographics.computer_daily] }}"
+    exclude_from_psychometrics: true
+  - name: phone_daily
+    match: {question_id: "50090994"}
+    value: "{{ {'کمتر از ۱ ساعت': 'کمتر از ۱ ساعت', '۱ تا ۳ ساعت': '۱ـــ۳ ساعت', '۳ تا ۵ ساعت': '۳ـــ۵ ساغت', 'بیش از ۵ ساعت': 'بیش از ۵ ساعت'}[persona.demographics.phone_daily] }}"
+    exclude_from_psychometrics: true
+  - {name: financial, match: {question_id: "50091002"}, value: "{{ persona.demographics.financial_satisfaction }}", exclude_from_psychometrics: true}
+  - {name: social_media, match: {question_id: "50091015"}, value: "{{ persona.demographics.social_media }}", exclude_from_psychometrics: true}
+
+# -----------------------------------------------------------------------------
+# Every scale lists its options low -> high (`order`): options_equal ignores
+# order, and one item shows them shuffled.
+scales:
+  - name: agree5
+    match: {options_equal: ["کاملا مخالفم", "مخالفم", "تا حدودی", "موافقم", "کاملا موافقم"]}
+    order: ["کاملا مخالفم", "مخالفم", "تا حدودی", "موافقم", "کاملا موافقم"]
+  - name: agree5_b
+    match: {options_equal: ["کاملا مخالفم", "مخالفم", "تاحدودی", "موافقم", "کاملا موافقم"]}
+    order: ["کاملا مخالفم", "مخالفم", "تاحدودی", "موافقم", "کاملا موافقم"]
+
+constructs:
+  - {key: social, label: "نظر و تشویق دیگران", traits: [social], match: {question_id_in: ["50091037", "50091047", "50091068", "50091086", "50091098", "50091113"]}}
+  - {key: hedonic, label: "لذت و سرگرمی", traits: [hedonic], match: {question_id_in: ["50091128", "50091163", "50091174", "50091193", "50091217", "50091232"]}}
+  - {key: emotional, label: "پیوند احساسی و جواب‌های انسان‌گونه", traits: [emotional], match: {question_id_in: ["50091254", "50091265", "50091286", "50091303", "50091314", "50091332"]}}
+  - {key: compat, label: "سازگاری با دستگاه‌ها و روال زندگی", traits: [compat], match: {question_id_in: ["50091347", "50091380", "50091401", "50091446", "50091457", "50091467"]}}
+  - {key: transparency, label: "روشن بودن طرز کار", traits: [transparency], match: {question_id_in: ["50091483", "50091497", "50091508", "50091523", "50091541", "50091569"]}}
+  - {key: interaction, label: "کیفیت تعامل", traits: [interaction], match: {question_id_in: ["50091581", "50091598", "50091608", "50091620", "50091631", "50091645"]}}
+  - {key: performance, label: "سودمندی", traits: [performance], match: {question_id_in: ["50091666", "50091673", "50092637", "50092642", "50092663", "50092690"]}}
+  - {key: ease, label: "آسانی استفاده", traits: [ease], match: {question_id_in: ["50092706", "50092741", "50092756", "50092776", "50092798", "50092865"]}}
+  - {key: anxiety, label: "اضطراب موقع استفاده", traits: [anxiety], match: {question_id_in: ["50092899", "50092939", "50092955"]}}
+  - {key: frustration, label: "دلخوری از خطاها و کندی", traits: [frustration], match: {question_id_in: ["50093015", "50093032", "50093087", "50093097", "50093226", "50093236"]}}
+  - {key: continuance, label: "قصد ادامه‌ی استفاده", traits: [continuance], match: {question_id_in: ["50093247", "50093261", "50093270"]}}
+  - {key: recommend, label: "توصیه به دیگران", traits: [recommend], match: {question_id_in: ["50093283", "50093306", "50093329"]}}
+
+skip: []
+
+# -----------------------------------------------------------------------------
+answering:
+  chunk_by: construct
+  shuffle_within_chunk: true
+  temperature: {min: 0.55, max: 0.85}
+  normalization:
+    unicode: NFKC
+    fold_arabic_to_persian: true
+    zwnj: strip
+    strip_trailing: ".,;:"
+  fuzzy: {algorithm: ratio, min_score: 86}
+  completeness:
+    min_ratio: 1.0
+    denominator: answerable
+    max_retries: 8
+    retry_scope: failed_constructs_only
+  careless: {enabled: true, anchor_stickiness: 0.70, drift: [-1, 1], apply_static_answers: true}
+  item_noise: {p: 0.30}
+  reverse_tags: {direct: "[مستقیم]", reverse: "[معکوس]"}
+
+response_style_nudges:
+  rules:
+    - {when: "acquiescence > 0.30", text: "در گویه‌های مرزی کمی به سمت موافقت و گزینه‌های بالاتر متمایل می‌شوی."}
+    - {when: "acquiescence < -0.30", text: "در گویه‌های مرزی کمی محتاط‌تری و به گزینه‌های پایین‌تر متمایل می‌شوی."}
+    - {when: "extreme_response > 0.30", text: "هرجا گویه‌ای واقعاً با حال‌وروزت می‌خواند، راحت سرِ طیف را انتخاب می‌کنی."}
+    - {when: "extreme_response < -0.30", text: "معمولاً گزینه‌های میانی را به دو سرِ طیف ترجیح می‌دهی."}
+  default: "سبک پاسخ‌دهی تو عادی و متعادل است."
+
+analysis:
+  reverse_keys_from: config
+  warn_on_sign_disagreement: true
+  response_style_min_scale_points: 3
+  straightlining: {scope: within_construct, sd_threshold: 0.5}
+  sanity: {alpha_max: 0.95, mean_inter_item_r_max: 0.6}
+  min_items_for_alpha: 3
